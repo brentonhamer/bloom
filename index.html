@@ -519,10 +519,36 @@ function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classL
 
 async function init(){
   showScreen('splash');
+  // Listen for auth state changes — this keeps the user signed in across page refreshes
+  sb.auth.onAuthStateChange(async(event,session)=>{
+    if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
+      if(session&&!user){
+        user=session.user;
+        await loadProfile();
+        // If profile has no invite code, generate one now (fallback for trigger failures)
+        if(profile&&!profile.invite_code){
+          const code='BLOOM.'+Math.random().toString(36).substring(2,6).toUpperCase();
+          await sb.from('profiles').update({invite_code:code}).eq('id',user.id);
+          profile.invite_code=code;
+        }
+        if(!profile||!profile.last_period){showScreen('onboard');renderObStep();}
+        else{await loadLogs();await loadCycleHistory();showWelcome(profile.name,profile.partner_id?'partner':'main');}
+      }
+    }
+    if(event==='SIGNED_OUT'){user=null;profile=null;logs=[];showScreen('auth');showAuth('in');}
+  });
+  // Check for existing session on load
   const{data:{session}}=await sb.auth.getSession();
-  if(session){user=session.user;await loadProfile();
+  if(session){
+    user=session.user;
+    await loadProfile();
+    if(profile&&!profile.invite_code){
+      const code='BLOOM.'+Math.random().toString(36).substring(2,6).toUpperCase();
+      await sb.from('profiles').update({invite_code:code}).eq('id',user.id);
+      profile.invite_code=code;
+    }
     if(!profile||!profile.last_period){showScreen('onboard');renderObStep();}
-    else{await loadLogs();await loadCycleHistory();showWelcome(profile.name,profile.partner_id?'partner':'main');}
+    else{await loadLogs();await loadCycleHistory();showWelcome(profile.name,profile.partner_id?'partner':'main',true);}
   }else{setTimeout(()=>showScreen('auth'),1800);}
 }
 
@@ -638,7 +664,8 @@ document.querySelectorAll('#notice-chips .n-chip').forEach(b=>b.addEventListener
 document.getElementById('slp').addEventListener('input',function(){document.getElementById('slp-lbl').textContent=parseFloat(this.value).toFixed(1);});
 
 async function saveLog(){
-  if(!profile?.last_period)return;
+  if(!user){alert('Please sign in again to save your log.');showScreen('auth');showAuth('in');return;}
+  if(!profile?.last_period){alert('Please complete onboarding first — we need your last period date to save logs.');return;}
   const eff=getEff(),cl=eff.length;
   const today=new Date(),dl=today.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
   const cd=cycDay(profile.last_period,cl),ph=phaseFor(cd,cl,profile.period_len||5);
@@ -650,7 +677,15 @@ async function saveLog(){
   const symptoms=[...document.querySelectorAll('#sym-row .chip.sel')].map(b=>b.textContent);
   const notes=document.getElementById('notes-inp').value.trim();
   const entry={user_id:user.id,date_label:dl,cycle_day:cd,phase:ph,feelings,custom_feelings:customFeelings,mood_score_text:r?.text||null,mood_score_color:r?.color||null,flow,sleep_hrs:sleepHrs,sleep_quality:sleepQuality,symptoms,notes};
-  await sb.from('logs').upsert(entry,{onConflict:'user_id,date_label'});
+  const{error}=await sb.from('logs').upsert(entry,{onConflict:'user_id,date_label'});
+  if(error){
+    console.error('Log save error:',error);
+    // Session may have expired — refresh and retry once
+    const{data:{session}}=await sb.auth.getSession();
+    if(!session){alert('Your session expired. Please sign in again.');showScreen('auth');showAuth('in');return;}
+    const{error:retryErr}=await sb.from('logs').upsert(entry,{onConflict:'user_id,date_label'});
+    if(retryErr){alert('Could not save log: '+retryErr.message);return;}
+  }
   if(flow&&flow!=='None'&&flow!=='Spotting'){
     const prevFlow=logs.filter(l=>l.flow&&l.flow!=='None'&&l.flow!=='Spotting');
     if(prevFlow.length){
@@ -663,7 +698,12 @@ async function saveLog(){
   const t=document.getElementById('log-toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);
 }
 
-function showWelcome(name,type){
+function showWelcome(name,type,skipFlash=false){
+  if(skipFlash){
+    if(type==='partner'){loadPartnerDash();showScreen('partner-app');}
+    else{loadDashboard();showScreen('app');switchTab('home');}
+    return;
+  }
   document.getElementById('wf-eye').textContent=type==='partner'?'connected as partner':'welcome back';
   document.getElementById('wf-name').textContent=name||'friend';
   showScreen('welcome');
