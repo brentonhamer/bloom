@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>bloom</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0E0818;--bg-card:#1A1028;--bg-input:#231535;--bg-chip:#2A1A3E;
+  --plum-mid:#9B6FD0;--plum-lt:#C4A8E8;--accent:#E8A0C4;--acc-soft:#3D1535;
+  --text-pri:#F2E8D8;--text-sec:#B09880;--text-mut:#6A5868;
+  --bdr:rgba(194,168,232,0.1);--bdr-md:rgba(194,168,232,0.18);--bdr-acc:rgba(232,160,196,0.35);
+  --nav-h:62px;
+}
+html,body{height:100%;margin:0;}
+body{background:#000;display:flex;justify-content:center;}
+.app{width:100%;max-width:420px;height:100dvh;display:flex;flex-direction:column;overflow:hidden;font-family:'DM Sans',sans-serif;background:var(--bg);}
+.wordmark{font-family:'Playfair Display',serif;font-style:italic;font-weight:400;color:var(--plum-lt);}
+.screen{display:none;flex-direction:column;flex:1;overflow:hidden;}
+.screen.active{display:flex;}
+.tab-page{display:none;flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:.5rem;}
+.tab-page.active{display:block;}
+#s-splash{align-items:center;justify-content:center;gap:8px;background:var(--bg);}
+.splash-logo{font-family:'Playfair Display',serif;font-size:42px;font-style:italic;color:var(--plum-lt);}
+.splash-sub{font-size:12px;color:var(--text-mut);letter-spacing:.1em;text-transform:uppercase;}
+.splash-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:12px;animation:pulse 1.6s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:.3;transform:scale(.8);}50%{opacity:1;transform:scale(1.2);}}
+#s-welcome{align-items:center;justify-content:center;gap:6px;background:var(--bg);}
+.wf-eye{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-mut);font-weight:300;}
+.wf-name{font-family:'Playfair Display',serif;font-size:34px;font-style:italic;color:var(--text-pri);font-weight:400;}
+#s-auth{overflow-y:auto;}
+.auth-wrap{padding:2rem 1rem 4rem;}
+.auth-logo{text-align:center;margin-bottom:1.75rem;}
+.auth-card{background:var(--bg-card);border-radius:20px;border:.5px solid var(--bdr-md);padding:1.75rem 1.5rem;margin-bottom:.75rem;}
+.a-title{font-family:'Playfair Display',serif;font-size:22px;font-style:italic;color:var(--text-pri);margin-bottom:6px;font-weight:400;}
+.a-sub{font-size:13px;color:var(--text-sec);line-height:1.65;margin-bottom:1.5rem;}
+.a-toggle{text-align:center;margin-top:.75rem;font-size:13px;color:var(--text-mut);}
+.a-toggle span{color:var(--plum-lt);cursor:pointer;text-decoration:underline;}
+.fl{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-mut);margin-bottom:7px;}
+.fw{margin-bottom:1rem;}
+.ti{width:100%;padding:11px 14px;border:.5px solid var(--bdr-md);border-radius:12px;background:var(--bg-input);color:var(--text-pri);font-size:14px;font-family:'DM Sans',sans-serif;}
+.ti:focus{outline:none;border-color:var(--plum-mid);}
+.ti::placeholder{color:var(--text-mut);}
+.err{font-size:12px;color:#F0A0C4;margin-top:6px;text-align:center;min-height:16px;line-height:1.5;}
+.p-divider{display:flex;align-items:center;gap:10px;margin:.75rem 0;}
+.p-divider span{font-size:11px;color:var(--text-mut);white-space:nowrap;}
+.p-divider::before,.p-divider::after{content:'';flex:1;height:.5px;background:var(--bdr-md);}
+.p-join{background:var(--acc-soft);border-radius:16px;border:.5px solid var(--bdr-acc);padding:1rem 1.25rem;cursor:pointer;text-align:center;}
+.p-join-t{font-size:13px;font-weight:500;color:var(--accent);margin-bottom:3px;}
+.p-join-s{font-size:12px;color:var(--text-sec);}
+#s-onboard{overflow-y:auto;}
+.ob-wrap{padding:1.5rem 1rem 4rem;}
+.ob-head{text-align:center;margin-bottom:1.75rem;}
+.step-dots{display:flex;justify-content:center;gap:6px;margin-top:14px;}
+.step-dot{width:5px;height:5px;border-radius:50%;background:var(--bg-chip);transition:all .2s;}
+.step-dot.active{background:var(--accent);width:16px;border-radius:3px;}
+.ob-card{background:var(--bg-card);border-radius:20px;border:.5px solid var(--bdr-md);padding:1.75rem 1.5rem;}
+.ob-eye{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-mut);margin-bottom:7px;}
+.ob-title{font-family:'Playfair Display',serif;font-size:21px;font-style:italic;color:var(--text-pri);margin-bottom:5px;font-weight:400;}
+.ob-sub{font-size:13px;color:var(--text-sec);line-height:1.65;margin-bottom:1.4rem;}
+.num-row{display:flex;align-items:center;gap:12px;}
+.num-btn{width:36px;height:36px;border-radius:50%;border:.5px solid var(--bdr-md);background:var(--bg-input);color:var(--plum-lt);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;outline:none;}
+.nv{font-size:22px;font-weight:500;color:var(--text-pri);min-width:36px;text-align:center;}
+.nu{font-size:13px;color:var(--text-sec);}
+.ph-block{border-radius:14px;border:1.5px solid;padding:1rem;margin-bottom:.85rem;}
+.ph-block-hd{display:flex;align-items:center;gap:7px;margin-bottom:9px;}
+.ph-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.ph-name{font-size:11px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;}
+.pchip-row{display:flex;gap:5px;flex-wrap:wrap;}
+.pchip{padding:5px 10px;border-radius:99px;border:1.5px solid rgba(194,168,232,.12);background:rgba(42,26,62,.5);font-size:11px;cursor:pointer;color:var(--text-mut);font-family:'DM Sans',sans-serif;outline:none;}
+.cond-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:.75rem;}
+.cond-btn{padding:9px 10px;border-radius:12px;border:1.5px solid rgba(194,168,232,.12);background:var(--bg-chip);font-size:11px;cursor:pointer;color:var(--text-mut);font-family:'DM Sans',sans-serif;text-align:left;outline:none;}
+.cond-btn .cn{font-size:12px;font-weight:500;display:block;margin-bottom:1px;}
+.cond-btn .cs{font-size:10px;color:var(--text-mut);display:block;}
+.cond-btn.sel{border:2px solid var(--accent)!important;background:#3D1535!important;}
+.cond-btn.sel .cn{color:#F8C8DF!important;}
+.pain-row{display:flex;gap:3px;margin-bottom:4px;}
+.pain-btn{flex:1;aspect-ratio:1;border-radius:8px;border:1.5px solid rgba(194,168,232,.12);background:var(--bg-chip);font-size:12px;cursor:pointer;color:var(--text-mut);font-family:'DM Sans',sans-serif;outline:none;display:flex;align-items:center;justify-content:center;}
+.pain-btn.sel{border:2px solid var(--accent)!important;background:#3D1535!important;color:#F8C8DF!important;}
+.pain-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--text-mut);margin-bottom:1rem;}
+.yn-row{display:flex;gap:6px;}
+.yn-btn{flex:1;padding:9px 4px;border-radius:10px;border:1.5px solid rgba(194,168,232,.12);background:var(--bg-chip);font-size:12px;cursor:pointer;color:var(--text-mut);text-align:center;font-family:'DM Sans',sans-serif;outline:none;}
+.yn-btn.sel{border:2px solid var(--accent)!important;background:#3D1535!important;color:#F8C8DF!important;font-weight:500!important;}
+.reg-col{display:flex;flex-direction:column;gap:6px;}
+.reg-btn{padding:10px 12px;border-radius:12px;border:1.5px solid rgba(194,168,232,.12);background:var(--bg-chip);font-size:13px;cursor:pointer;color:var(--text-mut);font-family:'DM Sans',sans-serif;text-align:left;outline:none;}
+.reg-btn .rs{font-size:10px;color:var(--text-mut);display:block;margin-top:1px;}
+.reg-btn.sel{border:2px solid var(--plum-lt)!important;background:#2E1A50!important;color:#D0B8F0!important;}
+.priv-note{display:flex;align-items:flex-start;gap:7px;padding:9px 11px;border-radius:10px;background:rgba(42,26,62,.5);border:.5px solid var(--bdr);margin-bottom:1.1rem;font-size:11px;color:var(--text-mut);line-height:1.5;}
+.btn-primary{width:100%;padding:13px;margin-top:.75rem;background:var(--plum-mid);border:none;border-radius:12px;font-size:14px;font-weight:500;color:var(--text-pri);cursor:pointer;font-family:'DM Sans',sans-serif;}
+.btn-primary:hover{background:var(--plum-lt);color:var(--bg);}
+.btn-primary:active{transform:scale(.98);}
+.btn-ghost{width:100%;padding:10px;margin-top:.4rem;background:none;border:none;font-size:13px;color:var(--text-mut);cursor:pointer;font-family:'DM Sans',sans-serif;}
+.btn-accent{width:100%;padding:13px;margin-top:.75rem;background:var(--accent);border:none;border-radius:12px;font-size:14px;font-weight:500;color:#1E0F1A;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.topbar{padding:1.1rem 1rem 0;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.sec-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-mut);margin:1.3rem 0 .6rem;padding:0 1rem;}
+.card{margin:0 1rem;padding:1.3rem;background:var(--bg-card);border-radius:20px;border:.5px solid var(--bdr-md);}
+.divider{height:.5px;background:var(--bdr);margin:1.2rem 1rem;}
+.log-lbl{font-size:10px;color:var(--text-mut);text-transform:uppercase;letter-spacing:.1em;margin-bottom:9px;}
+.log-sec{margin-bottom:1.2rem;}
+.ph-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1rem;}
+.day-eye{font-size:10px;color:var(--text-mut);letter-spacing:.1em;text-transform:uppercase;}
+.day-num{font-family:'Playfair Display',serif;font-size:38px;color:var(--text-pri);line-height:1;font-weight:400;margin-top:2px;}
+.ph-badge{font-size:11px;padding:4px 12px;border-radius:99px;border:.5px solid;font-weight:500;}
+.cyc-bar{display:flex;gap:2px;margin-bottom:.7rem;align-items:center;}
+.cyc-dot{flex:1;height:7px;border-radius:4px;min-width:2px;}
+.ph-legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:.75rem;}
+.leg-item{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-mut);}
+.leg-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.ph-desc{font-size:13px;color:var(--text-sec);line-height:1.65;}
+.ins-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 1rem;}
+.ins-card{padding:.9rem 1rem;background:var(--bg-card);border-radius:16px;border:.5px solid var(--bdr);}
+.ins-icon svg{width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px;display:block;}
+.ins-lbl{font-size:10px;color:var(--text-mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px;}
+.ins-val{font-size:14px;font-weight:500;color:var(--text-pri);}
+.mood-chip-row{display:flex;gap:7px;flex-wrap:wrap;}
+.mood-chip{padding:7px 12px;border-radius:99px;border:1.5px solid rgba(194,168,232,.15);background:var(--bg-chip);font-size:12px;cursor:pointer;color:var(--text-mut);font-family:'DM Sans',sans-serif;outline:none;user-select:none;}
+.mood-chip.sel{border:2px solid var(--accent)!important;background:#4A1535!important;color:#F8C8DF!important;font-weight:500!important;}
+.custom-chip{display:inline-flex;align-items:center;gap:5px;padding:7px 10px 7px 12px;border-radius:99px;border:1.5px solid var(--accent);background:#4A1535;font-size:12px;color:#F8C8DF;font-family:'DM Sans',sans-serif;font-weight:500;}
+.custom-chip-x{cursor:pointer;opacity:.65;font-size:14px;line-height:1;}
+.other-btn{padding:7px 12px;border-radius:99px;border:1.5px dashed rgba(194,168,232,.25);background:none;font-size:12px;cursor:pointer;color:var(--text-mut);font-family:'DM Sans',sans-serif;outline:none;display:flex;align-items:center;gap:5px;}
+.other-wrap{margin-top:10px;background:var(--bg-input);border-radius:14px;border:1.5px solid var(--bdr-md);padding:10px 12px;display:none;}
+.other-wrap.open{display:block;}
+.other-text-row{display:flex;gap:7px;margin-bottom:8px;}
+.other-text{flex:1;padding:8px 10px;border:.5px solid var(--bdr-md);border-radius:10px;background:var(--bg-chip);color:var(--text-pri);font-size:13px;font-family:'DM Sans',sans-serif;outline:none;}
+.other-text:focus{border-color:var(--plum-mid);}
+.other-text::placeholder{color:var(--text-mut);}
+.other-add{padding:8px 14px;border-radius:10px;background:var(--plum-mid);border:none;font-size:12px;font-weight:500;color:var(--text-pri);cursor:pointer;font-family:'DM Sans',sans-serif;}
+.weight-lbl{font-size:11px;color:var(--text-mut);margin-bottom:6px;}
+.weight-row{display:flex;gap:6px;}
+.weight-btn{flex:1;padding:7px 4px;border-radius:8px;border:1.5px solid rgba(194,168,232,.15);background:var(--bg-chip);font-size:11px;cursor:pointer;color:var(--text-mut);text-align:center;font-family:'DM Sans',sans-serif;outline:none;}
+.wp{border-color:#9B6FD0!important;background:rgba(155,111,208,.15)!important;color:#C4A8E8!important;font-weight:500!important;}
+.wn{border-color:var(--bdr-md)!important;background:rgba(194,168,232,.1)!important;color:var(--text-sec)!important;font-weight:500!important;}
+.wg{border-color:#E878A0!important;background:rgba(232,120,160,.12)!important;color:#F0A0C4!important;font-weight:500!important;}
+.mood-score-row{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(42,26,62,.6);border:.5px solid var(--bdr);}
+.msb-wrap{flex:1;height:4px;border-radius:99px;background:var(--bg-chip);overflow:hidden;}
+.msb{height:100%;border-radius:99px;transition:width .4s,background .4s;}
+.flow-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.flow-btn{padding:10px 6px;border-radius:10px;border:1.5px solid rgba(194,168,232,.15);background:var(--bg-chip);font-size:12px;cursor:pointer;color:var(--text-mut);text-align:center;font-family:'DM Sans',sans-serif;outline:none;width:100%;}
+.flow-btn.sel{border:2px solid var(--plum-lt)!important;background:#2E1A50!important;color:#D0B8F0!important;font-weight:500!important;}
+.seg-row{display:flex;gap:5px;}
+.seg-btn{flex:1;padding:9px 4px;border-radius:10px;border:1.5px solid rgba(194,168,232,.15);background:var(--bg-chip);font-size:11px;cursor:pointer;color:var(--text-mut);text-align:center;font-family:'DM Sans',sans-serif;outline:none;}
+.seg-btn.sel{border:2px solid var(--plum-lt)!important;background:#2E1A50!important;color:#D0B8F0!important;font-weight:500!important;}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap;}
+.chip{padding:7px 12px;border-radius:99px;border:1.5px solid rgba(194,168,232,.15);background:var(--bg-chip);font-size:12px;cursor:pointer;color:var(--text-mut);font-family:'DM Sans',sans-serif;outline:none;}
+.chip.sel{border:2px solid var(--accent)!important;background:#4A1535!important;color:#F8C8DF!important;font-weight:500!important;}
+.slp-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+input[type=range]{flex:1;accent-color:var(--plum-mid);}
+.notes-area{width:100%;border-radius:12px;border:1.5px solid rgba(194,168,232,.15);padding:10px 12px;font-size:13px;font-family:'DM Sans',sans-serif;background:var(--bg-input);color:var(--text-pri);resize:none;}
+.notes-area::placeholder{color:var(--text-mut);}
+.notes-area:focus{outline:none;border-color:var(--plum-mid);}
+.save-btn{width:100%;margin-top:1.2rem;padding:13px;background:var(--plum-mid);border:none;border-radius:12px;font-size:14px;font-weight:500;color:var(--text-pri);cursor:pointer;font-family:'DM Sans',sans-serif;}
+.save-btn:active{transform:scale(.98);}
+.toast{display:none;margin:.75rem 1rem 0;padding:11px 14px;border-radius:12px;background:var(--acc-soft);border:1.5px solid var(--bdr-acc);color:var(--accent);font-size:13px;align-items:center;gap:8px;}
+.toast.show{display:flex;}
+.j-hdr{display:flex;align-items:center;justify-content:space-between;padding:0 1rem;margin-top:1.3rem;cursor:pointer;user-select:none;}
+.j-hdr-left{display:flex;align-items:center;gap:8px;}
+.j-lbl{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-mut);}
+.j-count{font-size:10px;color:var(--text-mut);background:var(--bg-chip);padding:2px 7px;border-radius:99px;}
+.j-chev{transition:transform .22s;display:flex;align-items:center;}
+.j-chev.open{transform:rotate(180deg);}
+.j-body{display:none;}
+.j-body.open{display:block;}
+.j-filters{padding:.65rem 1rem 0;display:flex;flex-direction:column;gap:7px;}
+.f-row{display:flex;gap:6px;align-items:center;}
+.f-lbl{font-size:11px;color:var(--text-mut);min-width:44px;}
+.f-input{flex:1;padding:7px 10px;border:.5px solid var(--bdr-md);border-radius:10px;background:var(--bg-input);color:var(--text-pri);font-size:12px;font-family:'DM Sans',sans-serif;outline:none;}
+.f-sort{display:flex;gap:5px;align-items:center;}
+.sort-btn{padding:5px 10px;border-radius:8px;border:.5px solid var(--bdr-md);background:var(--bg-chip);font-size:11px;color:var(--text-mut);cursor:pointer;font-family:'DM Sans',sans-serif;outline:none;}
+.sort-btn.on{border-color:var(--plum-lt);background:rgba(155,111,208,.15);color:var(--plum-lt);}
+.f-clear{padding:5px 10px;border-radius:8px;border:.5px solid var(--bdr-acc);background:none;font-size:11px;color:var(--accent);cursor:pointer;font-family:'DM Sans',sans-serif;margin-left:auto;outline:none;}
+.j-rc{font-size:11px;color:var(--text-mut);padding:.35rem 1rem 0;}
+.hist-list{margin:.6rem 1rem 0;display:flex;flex-direction:column;gap:7px;}
+.hist-item{padding:.8rem 1rem;background:var(--bg-card);border-radius:14px;border:.5px solid var(--bdr);display:flex;align-items:flex-start;gap:10px;}
+.h-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:3px;}
+.h-date{font-size:13px;font-weight:500;color:var(--text-pri);}
+.h-meta{font-size:11px;color:var(--text-mut);margin-top:2px;}
+.h-note{font-size:11px;color:var(--text-mut);margin-top:3px;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cal-card{margin:0 1rem;background:var(--bg-card);border-radius:20px;border:.5px solid var(--bdr-md);padding:1.25rem;}
+.cal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.1rem;}
+.cal-mo{font-family:'Playfair Display',serif;font-size:18px;font-style:italic;color:var(--text-pri);font-weight:400;}
+.cal-nav{background:none;border:.5px solid var(--bdr-md);border-radius:8px;color:var(--text-sec);width:30px;height:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;outline:none;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+.cal-dow{font-size:10px;color:var(--text-mut);text-align:center;padding:4px 0;}
+.cal-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;}
+.code-box{background:var(--bg-input);border:.5px solid var(--bdr-md);border-radius:14px;padding:1.25rem;text-align:center;margin-bottom:1rem;}
+.code-val{font-family:'Playfair Display',serif;font-size:26px;font-style:italic;color:var(--plum-lt);letter-spacing:.15em;margin-bottom:6px;}
+.code-sub{font-size:12px;color:var(--text-mut);}
+.copy-btn{margin-top:10px;padding:6px 16px;border-radius:99px;border:.5px solid var(--bdr-md);background:none;font-size:12px;color:var(--text-sec);cursor:pointer;font-family:'DM Sans',sans-serif;outline:none;}
+.conn-pill{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;background:rgba(155,111,208,.1);border:.5px solid rgba(155,111,208,.3);margin-bottom:1rem;}
+.conn-dot{width:7px;height:7px;border-radius:50%;background:var(--plum-mid);flex-shrink:0;}
+.conn-name{font-size:13px;color:var(--plum-lt);font-weight:500;}
+.tog-row{display:flex;align-items:center;justify-content:space-between;padding:.7rem 0;border-bottom:.5px solid var(--bdr);}
+.tog-row:last-child{border-bottom:none;}
+.tog-lbl{font-size:13px;color:var(--text-sec);}
+.tog{width:40px;height:22px;border-radius:99px;border:none;cursor:pointer;position:relative;flex-shrink:0;outline:none;}
+.tog.on{background:var(--plum-mid);}
+.tog.off{background:var(--bg-chip);border:1.5px solid rgba(194,168,232,.2);}
+.tog::after{content:'';position:absolute;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;}
+.tog.on::after{left:21px;}
+.tog.off::after{left:3px;}
+.msg-item{padding:.9rem 1rem;background:var(--bg-card);border-radius:14px;border:.5px solid var(--bdr);margin:0 1rem 8px;}
+.msg-sender{font-size:11px;color:var(--text-mut);margin-bottom:3px;}
+.msg-body{font-size:13px;color:var(--text-sec);line-height:1.6;}
+.msg-time{font-size:11px;color:var(--text-mut);margin-top:4px;}
+.pf-avatar{width:64px;height:64px;border-radius:50%;background:var(--acc-soft);border:.5px solid var(--bdr-acc);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:26px;font-style:italic;color:var(--accent);margin:0 auto .75rem;}
+.pf-name{font-family:'Playfair Display',serif;font-size:20px;font-style:italic;color:var(--text-pri);text-align:center;margin-bottom:4px;font-weight:400;}
+.pf-email{font-size:12px;color:var(--text-mut);text-align:center;margin-bottom:1.25rem;}
+.pf-card{background:var(--bg-card);border-radius:16px;border:.5px solid var(--bdr-md);overflow:hidden;margin:0 1rem 1rem;}
+.pf-row{display:flex;align-items:flex-start;justify-content:space-between;padding:.85rem 1rem;border-bottom:.5px solid var(--bdr);}
+.pf-row:last-child{border-bottom:none;}
+.pf-lbl{font-size:13px;color:var(--text-sec);}
+.pf-val{font-size:12px;color:var(--text-mut);text-align:right;max-width:55%;line-height:1.5;}
+.so-btn{width:calc(100% - 2rem);margin:0 1rem;padding:12px;background:none;border:.5px solid var(--bdr-md);border-radius:12px;font-size:14px;color:var(--text-mut);cursor:pointer;font-family:'DM Sans',sans-serif;display:block;outline:none;}
+.so-btn:hover{border-color:var(--accent);color:var(--accent);}
+.h-tag{padding:3px 9px;border-radius:99px;font-size:11px;background:var(--acc-soft);color:var(--accent);border:.5px solid var(--bdr-acc);}
+.health-tags{display:flex;flex-wrap:wrap;gap:5px;}
+.ip-card{margin:0 1rem .75rem;padding:1.2rem 1.3rem;background:var(--bg-card);border-radius:20px;border:.5px solid var(--bdr-md);}
+.ip-title{font-family:'Playfair Display',serif;font-size:17px;font-style:italic;color:var(--text-pri);margin-bottom:4px;font-weight:400;}
+.ip-sub{font-size:12px;color:var(--text-mut);line-height:1.5;margin-bottom:.85rem;}
+.stat-row{display:flex;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:.5px solid var(--bdr);}
+.stat-row:last-child{border-bottom:none;}
+.stat-lbl{font-size:13px;color:var(--text-sec);}
+.stat-val{font-size:13px;font-weight:500;color:var(--text-pri);}
+.stat-sub{font-size:10px;color:var(--text-mut);margin-top:1px;}
+.sym-row{display:flex;align-items:center;gap:8px;padding:.45rem 0;border-bottom:.5px solid var(--bdr);}
+.sym-row:last-child{border-bottom:none;}
+.sym-name{font-size:12px;color:var(--text-sec);min-width:100px;}
+.sym-bar-w{flex:1;height:5px;border-radius:99px;background:var(--bg-chip);overflow:hidden;}
+.sym-bar{height:100%;border-radius:99px;background:var(--plum-mid);}
+.sym-cnt{font-size:11px;color:var(--text-mut);min-width:24px;text-align:right;}
+.mini-chart{display:flex;align-items:flex-end;gap:3px;height:38px;margin-top:.4rem;}
+.mini-bar{flex:1;border-radius:3px 3px 0 0;min-height:3px;}
+.mini-labels{display:flex;margin-top:4px;}
+.mini-lbl{flex:1;font-size:9px;color:var(--text-mut);text-align:center;}
+.donut-wrap{display:flex;align-items:center;gap:1.1rem;margin-bottom:.5rem;}
+.donut-leg{display:flex;flex-direction:column;gap:5px;flex:1;}
+.d-leg-row{display:flex;align-items:center;justify-content:space-between;}
+.d-leg-l{display:flex;align-items:center;gap:6px;}
+.d-leg-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.d-leg-name{font-size:11px;color:var(--text-sec);}
+.d-leg-days{font-size:11px;color:var(--text-mut);}
+.adapt-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;background:rgba(155,111,208,.12);border:.5px solid rgba(155,111,208,.3);font-size:10px;color:var(--plum-lt);margin-bottom:.7rem;}
+.learn-card{margin:0 1rem .75rem;padding:1rem 1.2rem;background:var(--bg-card);border-radius:16px;border:.5px solid var(--bdr-md);display:flex;align-items:flex-start;gap:10px;}
+.learn-title{font-size:13px;font-weight:500;color:var(--text-pri);margin-bottom:3px;}
+.learn-body{font-size:12px;color:var(--text-sec);line-height:1.6;}
+.cond-insight{margin:0 1rem .75rem;padding:1rem 1.1rem;border-radius:16px;border-left:3px solid;border-top:.5px solid;border-right:.5px solid;border-bottom:.5px solid;}
+.ci-hdr{display:flex;align-items:center;gap:7px;margin-bottom:7px;}
+.ci-name{font-size:13px;font-weight:500;color:var(--text-pri);}
+.ci-body{font-size:12px;color:var(--text-sec);line-height:1.6;}
+.p-phase-card{margin:0 1rem;padding:1.4rem;background:#1E0F1A;border-radius:20px;border:.5px solid var(--bdr-acc);}
+.p-insight{font-size:13px;color:var(--text-sec);line-height:1.7;margin-top:.75rem;}
+.tip-card{margin:0 1rem 8px;padding:1rem 1.1rem;background:#1E0F1A;border-radius:14px;border-left:3px solid var(--accent);border-top:.5px solid var(--bdr-acc);border-right:.5px solid var(--bdr-acc);border-bottom:.5px solid var(--bdr-acc);}
+.tip-lbl{font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;}
+.tip-body{font-size:13px;color:var(--text-sec);line-height:1.6;}
+.send-card{margin:0 1rem;padding:1.25rem;background:#1E0F1A;border-radius:20px;border:.5px solid var(--bdr-acc);}
+.send-hd{font-family:'Playfair Display',serif;font-size:17px;font-style:italic;color:var(--text-pri);margin-bottom:.85rem;font-weight:400;}
+.n-chip{padding:6px 11px;border-radius:99px;border:1.5px solid rgba(232,160,196,.18);background:#2A1020;font-size:11px;cursor:pointer;color:var(--text-mut);font-family:'DM Sans',sans-serif;outline:none;}
+.n-chip.sel{border:2px solid var(--accent)!important;background:#4A1535!important;color:#F8C8DF!important;font-weight:500!important;}
+.p-msg-item{padding:.9rem 1rem;background:#1E0F1A;border-radius:14px;border:.5px solid var(--bdr-acc);margin:0 1rem 8px;}
+.bot-nav{flex-shrink:0;height:var(--nav-h);background:var(--bg-card);border-top:.5px solid var(--bdr-md);display:grid;grid-template-columns:repeat(5,1fr);}
+.nav-it{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;border:none;background:none;padding:0;outline:none;-webkit-tap-highlight-color:transparent;}
+.nav-it svg{width:22px;height:22px;stroke:var(--text-mut);fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block;}
+.nav-it span{font-size:9px;line-height:1;color:var(--text-mut);letter-spacing:.04em;display:block;font-family:'DM Sans',sans-serif;}
+.nav-it.active svg{stroke:var(--plum-lt);}
+.nav-it.active span{color:var(--plum-lt);}
+.p-nav{flex-shrink:0;height:var(--nav-h);background:#1E0F1A;border-top:.5px solid var(--bdr-acc);display:grid;grid-template-columns:repeat(4,1fr);}
+.pnav-it{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;border:none;background:none;padding:0;outline:none;}
+.pnav-it svg{width:22px;height:22px;stroke:var(--text-mut);fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block;}
+.pnav-it span{font-size:9px;line-height:1;color:var(--text-mut);letter-spacing:.04em;display:block;font-family:'DM Sans',sans-serif;}
+.pnav-it.active svg{stroke:var(--accent);}
+.pnav-it.active span{color:var(--accent);}
+</style>
+</head><body>
+<div class="app" id="app">
+  <div class="screen active" id="s-splash"><div class="splash-logo">bloom</div><p class="splash-sub">your cycle, understood</p><div class="splash-dot"></div></div>
+  <div class="screen" id="s-welcome"><p class="wf-eye" id="wf-eye">welcome back</p><p class="wf-name" id="wf-name"></p></div>
+  <div class="screen" id="s-auth">
+    <div class="auth-wrap">
+      <div class="auth-logo"><div class="wordmark" style="font-size:28px;">bloom</div></div>
+      <div class="auth-card">
+        <div id="a-in">
+          <p class="a-title">Welcome back</p><p class="a-sub">Sign in to your bloom account.</p>
+          <div class="fw"><p class="fl">Email</p><input class="ti" type="email" id="si-em" placeholder="you@example.com"/></div>
+          <div class="fw"><p class="fl">Password</p><input class="ti" type="password" id="si-pw" placeholder="••••••••"/></div>
+          <p class="err" id="si-err"></p>
+          <button class="btn-primary" onclick="doSignIn()">Sign in</button>
+          <p class="a-toggle">No account? <span onclick="showAuth('up')">Create one</span></p>
+        </div>
+        <div id="a-up" style="display:none;">
+          <p class="a-title">Create your account</p><p class="a-sub">Your cycle, your data, any device.</p>
+          <div class="fw"><p class="fl">Email</p><input class="ti" type="email" id="su-em" placeholder="you@example.com"/></div>
+          <div class="fw"><p class="fl">Password</p><input class="ti" type="password" id="su-pw" placeholder="At least 8 characters"/></div>
+          <div class="fw"><p class="fl">Confirm password</p><input class="ti" type="password" id="su-pw2" placeholder="••••••••"/></div>
+          <p class="err" id="su-err"></p>
+          <button class="btn-primary" onclick="doSignUp()">Create account</button>
+          <p class="a-toggle">Already have an account? <span onclick="showAuth('in')">Sign in</span></p>
+        </div>
+      </div>
+      <div class="p-divider"><span>joining as a partner?</span></div>
+      <div class="p-join" id="pjoin" onclick="showAuth('pa')"><p class="p-join-t">Partner sign-up</p><p class="p-join-s">Have an invite code? Start here</p></div>
+      <div id="a-pa" style="display:none;margin-top:1rem;">
+        <div class="auth-card" style="margin-bottom:0;">
+          <p class="a-title">Join as a partner</p><p class="a-sub">Create your account and enter the invite code your partner shared.</p>
+          <div class="fw"><p class="fl">Your name</p><input class="ti" type="text" id="pa-nm" placeholder="e.g. Alex"/></div>
+          <div class="fw"><p class="fl">Email</p><input class="ti" type="email" id="pa-em" placeholder="you@example.com"/></div>
+          <div class="fw"><p class="fl">Password</p><input class="ti" type="password" id="pa-pw" placeholder="At least 8 characters"/></div>
+          <div class="fw"><p class="fl">Invite code</p><input class="ti" type="text" id="pa-code" placeholder="BLOOM.XXXX" style="text-transform:uppercase;letter-spacing:.08em;"/></div>
+          <p class="err" id="pa-err"></p>
+          <button class="btn-primary" onclick="doPartnerUp()">Connect to partner</button>
+          <p class="a-toggle"><span onclick="showAuth('in')">Back to sign in</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="screen" id="s-onboard">
+    <div class="ob-wrap">
+      <div class="ob-head"><div class="wordmark" style="font-size:24px;">bloom</div><div class="step-dots" id="ob-dots"><div class="step-dot active"></div><div class="step-dot"></div><div class="step-dot"></div><div class="step-dot"></div><div class="step-dot"></div><div class="step-dot"></div><div class="step-dot"></div></div></div>
+      <div class="ob-card" id="ob-card"></div>
+    </div>
+  </div>
+  <div class="screen" id="s-app">
+    <div class="tab-page active" id="t-home">
+      <div class="topbar"><div class="wordmark" style="font-size:21px;">bloom</div><span style="font-size:12px;color:var(--text-mut);" id="today-lbl"></span></div>
+      <div id="msg-strip" style="display:none;margin:.75rem 1rem 0;padding:10px 14px;border-radius:12px;background:var(--acc-soft);border:1.5px solid var(--bdr-acc);cursor:pointer;" onclick="switchTab('partner')"><p style="font-size:12px;color:var(--accent);font-weight:500;" id="strip-txt"></p></div>
+      <p class="sec-label" style="margin-top:1rem;">your cycle</p>
+      <div class="card">
+        <div class="ph-top"><div><p class="day-eye">cycle day</p><p class="day-num" id="day-num">—</p></div><span class="ph-badge" id="ph-badge">—</span></div>
+        <div class="cyc-bar" id="cyc-bar"></div><div class="ph-legend" id="ph-legend"></div><p class="ph-desc" id="ph-desc"></p>
+      </div>
+      <p class="sec-label">at a glance</p>
+      <div class="ins-grid">
+        <div class="ins-card"><div class="ins-icon"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></div><p class="ins-lbl">Avg sleep</p><p class="ins-val" id="i-sleep">—</p></div>
+        <div class="ins-card"><div class="ins-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><p class="ins-lbl">Next period</p><p class="ins-val" id="i-next">—</p></div>
+        <div class="ins-card"><div class="ins-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 13s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></div><p class="ins-lbl">Mood today</p><p class="ins-val" id="i-mood">—</p></div>
+        <div class="ins-card"><div class="ins-icon"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div><p class="ins-lbl">Last flow</p><p class="ins-val" id="i-flow">—</p></div>
+      </div>
+      <div class="divider"></div>
+      <p class="sec-label" style="margin-top:0;">log today</p>
+      <div class="card">
+        <p style="font-family:'Playfair Display',serif;font-size:18px;font-style:italic;color:var(--text-pri);margin-bottom:3px;font-weight:400;">How are you feeling?</p>
+        <p style="font-size:12px;color:var(--text-mut);margin-bottom:1.2rem;">Select everything that applies.</p>
+        <div class="log-sec">
+          <p class="log-lbl">Feelings</p>
+          <div class="mood-chip-row" id="mood-row">
+            <button class="mood-chip" data-w="2">😊 Happy</button><button class="mood-chip" data-w="2">😌 Calm</button>
+            <button class="mood-chip" data-w="2">⚡ Energized</button><button class="mood-chip" data-w="2">🙏 Grateful</button>
+            <button class="mood-chip" data-w="1">☀️ Content</button><button class="mood-chip" data-w="-1">🌸 Sensitive</button>
+            <button class="mood-chip" data-w="-1">😴 Tired</button><button class="mood-chip" data-w="-2">😰 Anxious</button>
+            <button class="mood-chip" data-w="-2">😤 Irritable</button><button class="mood-chip" data-w="-2">😢 Sad</button>
+            <button class="mood-chip" data-w="-2">😵 Overwhelmed</button><button class="mood-chip" data-w="-1">🌫️ Disconnected</button>
+            <button class="other-btn" id="other-btn" onclick="toggleOther()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Other</button>
+          </div>
+          <div class="other-wrap" id="other-wrap">
+            <p style="font-size:10px;color:var(--text-mut);text-transform:uppercase;letter-spacing:.08em;margin-bottom:7px;">Name your feeling</p>
+            <div class="other-text-row"><input class="other-text" type="text" id="other-text" placeholder="e.g. Restless, Hopeful..." maxlength="32"/><button class="other-add" onclick="addCustom()">Add</button></div>
+            <p class="weight-lbl">How does this feeling feel to you?</p>
+            <div class="weight-row" id="wrow">
+              <button class="weight-btn" data-w="2" onclick="selW(this)">😊 Positive</button>
+              <button class="weight-btn wn" data-w="0" onclick="selW(this)">😐 Neutral</button>
+              <button class="weight-btn" data-w="-2" onclick="selW(this)">😔 Negative</button>
+            </div>
+          </div>
+          <div class="mood-score-row" id="msr" style="display:none;"><span style="font-size:11px;color:var(--text-mut);">Mood</span><div class="msb-wrap"><div class="msb" id="msb"></div></div><span style="font-size:12px;font-weight:500;" id="msv"></span></div>
+        </div>
+        <div class="log-sec"><p class="log-lbl">Flow</p>
+          <div class="flow-grid" id="flow-row">
+            <button class="flow-btn">None</button><button class="flow-btn">Spotting</button><button class="flow-btn">Light</button><button class="flow-btn">Medium</button><button class="flow-btn">Heavy</button><div></div>
+          </div>
+        </div>
+        <div class="log-sec"><p class="log-lbl">Sleep · <span id="slp-lbl">7.0</span> hrs</p>
+          <div class="slp-row"><input type="range" min="2" max="13" step="0.5" value="7" id="slp"/></div>
+          <div class="seg-row" id="qual-row"><button class="seg-btn">Poor</button><button class="seg-btn">Fair</button><button class="seg-btn">Good</button><button class="seg-btn">Great</button></div>
+        </div>
+        <div class="log-sec"><p class="log-lbl">Symptoms</p>
+          <div class="chip-row" id="sym-row">
+            <button class="chip">Cramps</button><button class="chip">Bloating</button><button class="chip">Headache</button>
+            <button class="chip">Tender breasts</button><button class="chip">Fatigue</button><button class="chip">Nausea</button>
+            <button class="chip">Acne</button><button class="chip">Back pain</button><button class="chip">Mood swings</button><button class="chip">Low energy</button>
+          </div>
+        </div>
+        <div class="log-sec" style="margin-bottom:0;"><p class="log-lbl">Notes</p><textarea class="notes-area" id="notes-inp" rows="2" placeholder="Anything on your mind today..."></textarea></div>
+        <button class="save-btn" onclick="saveLog()">Save today's log</button>
+      </div>
+      <div class="toast" id="log-toast"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Saved to your bloom journal</div>
+      <div class="j-hdr" onclick="toggleJ()"><div class="j-hdr-left"><span class="j-lbl">Your journal</span><span class="j-count" id="j-count">0</span></div><div class="j-chev" id="j-chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-mut)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></div></div>
+      <div class="j-body" id="j-body">
+        <div class="j-filters">
+          <div class="f-row"><span class="f-lbl">From</span><input type="date" class="f-input" id="f-from" onchange="filterJ()"/></div>
+          <div class="f-row"><span class="f-lbl">To</span><input type="date" class="f-input" id="f-to" onchange="filterJ()"/></div>
+          <div class="f-sort"><button class="sort-btn on" id="s-new" onclick="setSort('new')">Newest first</button><button class="sort-btn" id="s-old" onclick="setSort('old')">Oldest first</button><button class="f-clear" onclick="clearF()">Clear</button></div>
+        </div>
+        <p class="j-rc" id="j-rc"></p><div class="hist-list" id="hist-list"></div><div style="height:.75rem;"></div>
+      </div>
+      <div style="height:1rem;"></div>
+    </div>
+    <div class="tab-page" id="t-insights">
+      <div class="topbar"><div class="wordmark" style="font-size:21px;">bloom</div><span style="font-size:12px;color:var(--text-mut);">insights</span></div>
+      <div id="learn-wrap" style="display:none;margin-top:1rem;"><div class="learn-card"><div style="font-size:17px;color:var(--plum-lt);flex-shrink:0;margin-top:1px;">🧠</div><div><p class="learn-title">bloom is learning your cycle</p><p class="learn-body" id="learn-body"></p></div></div></div>
+      <p class="sec-label" style="margin-top:1rem;">cycle overview</p>
+      <div class="ip-card">
+        <p class="ip-title">Your cycle at a glance</p>
+        <div id="adapt-badge-wrap" style="display:none;"><div class="adapt-badge">✨ <span id="adapt-badge-txt"></span></div></div>
+        <div class="donut-wrap"><svg width="92" height="92" viewBox="0 0 100 100" id="donut-svg" style="flex-shrink:0;"><circle cx="50" cy="50" r="38" fill="none" stroke="rgba(194,168,232,0.08)" stroke-width="12"/></svg><div class="donut-leg" id="donut-leg"></div></div>
+        <div id="cycle-stats"></div>
+      </div>
+      <p class="sec-label">predictions</p>
+      <div class="ip-card"><p class="ip-title">What's coming</p><div id="pred-list"></div></div>
+      <div id="cond-section" style="display:none;"><p class="sec-label">your health insights</p><div id="cond-list"></div></div>
+      <p class="sec-label">symptom patterns</p>
+      <div class="ip-card"><p class="ip-title">Most frequent symptoms</p><p class="ip-sub">Based on your logged history.</p><div id="sym-list"><p style="font-size:13px;color:var(--text-mut);font-style:italic;">Log a few days to see patterns.</p></div></div>
+      <p class="sec-label">mood & sleep trends</p>
+      <div class="ip-card"><p class="ip-title">Last 14 days</p><p class="log-lbl" style="margin-bottom:5px;">Mood</p><div class="mini-chart" id="mood-chart"></div><div class="mini-labels" id="mood-labels"></div><p class="log-lbl" style="margin:.9rem 0 5px;">Sleep</p><div class="mini-chart" id="sleep-chart"></div><div class="mini-labels" id="sleep-labels"></div></div>
+      <div style="height:1rem;"></div>
+    </div>
+    <div class="tab-page" id="t-calendar">
+      <div class="topbar"><div class="wordmark" style="font-size:21px;">bloom</div><span style="font-size:12px;color:var(--text-mut);">my calendar</span></div>
+      <p class="sec-label" style="margin-top:1rem;">cycle calendar</p>
+      <div class="cal-card">
+        <div class="cal-hd"><button class="cal-nav" onclick="calNav(-1)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button><span class="cal-mo" id="cal-mo"></span><button class="cal-nav" onclick="calNav(1)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button></div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+      <div id="cal-legend" style="padding:.75rem 1rem 0;gap:12px;flex-wrap:wrap;display:flex;"></div>
+      <div style="height:1rem;"></div>
+    </div>
+    <div class="tab-page" id="t-partner">
+      <div class="topbar"><div class="wordmark" style="font-size:21px;">bloom</div><span style="font-size:12px;color:var(--text-mut);">partner</span></div>
+      <div id="no-partner"><p class="sec-label" style="margin-top:1rem;">your invite code</p><div class="card"><p style="font-size:13px;color:var(--text-sec);line-height:1.65;margin-bottom:1rem;">Share this with your partner — they'll enter it when signing up on bloom.</p><div class="code-box"><p class="code-val" id="invite-code">—</p><p class="code-sub">your invite code</p><button class="copy-btn" onclick="copyCode()">Copy code</button></div></div></div>
+      <div id="has-partner" style="display:none;">
+        <p class="sec-label" style="margin-top:1rem;">connected partner</p>
+        <div class="card"><div class="conn-pill"><div class="conn-dot"></div><span class="conn-name" id="conn-name">—</span><span style="font-size:11px;color:var(--text-mut);margin-left:auto;">Connected</span></div><p style="font-size:12px;color:var(--text-mut);margin-bottom:.85rem;">Control what your partner can see.</p><div id="priv-toggles"></div></div>
+        <p class="sec-label">inbox</p><div id="inbox-list"><p style="font-size:13px;color:var(--text-mut);padding:0 1rem;">No messages yet.</p></div>
+      </div>
+    </div>
+    <div class="tab-page" id="t-profile">
+      <div class="topbar"><div class="wordmark" style="font-size:21px;">bloom</div><span style="font-size:12px;color:var(--text-mut);">profile</span></div>
+      <div style="padding-top:1.25rem;"><div class="pf-avatar" id="pf-av">—</div><p class="pf-name" id="pf-nm">—</p><p class="pf-email" id="pf-em">—</p><div class="pf-card" id="pf-card"></div><button class="so-btn" onclick="signOut()">Sign out</button><div style="height:1rem;"></div></div>
+    </div>
+    <nav class="bot-nav">
+      <button class="nav-it active" id="n-home" onclick="switchTab('home')"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></button>
+      <button class="nav-it" id="n-insights" onclick="switchTab('insights')"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>Insights</span></button>
+      <button class="nav-it" id="n-calendar" onclick="switchTab('calendar')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Calendar</span></button>
+      <button class="nav-it" id="n-partner" onclick="switchTab('partner')"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>Partner</span></button>
+      <button class="nav-it" id="n-profile" onclick="switchTab('profile')"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profile</span></button>
+    </nav>
+  </div>
+  <div class="screen" id="s-partner-app">
+    <div class="tab-page active" id="pt-today">
+      <div class="topbar"><div class="wordmark" style="font-size:21px;">bloom</div><span style="font-size:11px;color:var(--text-mut);background:var(--acc-soft);padding:3px 10px;border-radius:99px;border:.5px solid var(--bdr-acc);">partner view</span></div>
+      <p class="sec-label" style="margin-top:1rem;" id="pt-of-lbl">—</p>
+      <div class="p-phase-card"><div class="ph-top"><div><p class="day-eye">cycle day</p><p class="day-num" id="pt-day">—</p></div><span class="ph-badge" id="pt-badge">—</span></div><div class="cyc-bar" id="pt-bar"></div><p class="p-insight" id="pt-insight"></p></div>
+      <p class="sec-label">what this means for you</p><div id="pt-tips"></div>
+      <p class="sec-label">today's snapshot</p><div id="pt-snap" style="margin:0 1rem;display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
+      <p class="sec-label">her notes</p><div id="pt-her-notes" style="margin:0 1rem;"></div>
+      <p class="sec-label">send a note</p>
+      <div class="send-card"><p class="send-hd">Leave her a message</p><textarea class="notes-area" id="pt-note" rows="2" placeholder="Something kind, something thoughtful..."></textarea><button class="btn-accent" style="margin-top:.75rem;" onclick="sendNote()">Send note</button></div>
+      <div style="height:1rem;"></div>
+    </div>
+    <div class="tab-page" id="pt-calendar">
+      <div class="topbar"><div class="wordmark" style="font-size:21px;">bloom</div><span style="font-size:12px;color:var(--text-mut);">her calendar</span></div>
+      <p class="sec-label" style="margin-top:1rem;">cycle calendar</p>
+      <div class="cal-card" style="background:#1E0F1A;border-color:var(--bdr-acc);">
+        <div class="cal-hd"><button class="cal-nav" onclick="pCalNav(-1)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button><span class="cal-mo" id="pt-cal-mo"></span><button class="cal-nav" onclick="pCalNav(1)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button></div>
+        <div class="cal-grid" id="pt-cal-grid"></div>
+      </div>
+      <div id="pt-cal-legend" style="padding:.75rem 1rem 0;gap:12px;flex-wrap:wrap;display:flex;"></div>
+      <p class="sec-label">upcoming</p><div id="pt-upcoming" style="margin:0 1rem;display:flex;flex-direction:column;gap:8px;"></div>
+      <div style="height:1rem;"></div>
+    </div>
+    <div class="tab-page" id="pt-notes">
+      <div class="topbar"><div class="wordmark" style="font-size:21px;">bloom</div><span style="font-size:12px;color:var(--text-mut);">notes</span></div>
+      <p class="sec-label" style="margin-top:1rem;">log an observation</p>
+      <div class="send-card">
+        <p class="send-hd">What have you noticed?</p>
+        <p class="log-lbl" style="font-size:10px;color:var(--text-mut);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;">I noticed she seemed</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:.75rem;" id="notice-chips"><button class="n-chip">Tired</button><button class="n-chip">Happy</button><button class="n-chip">Stressed</button><button class="n-chip">Withdrawn</button><button class="n-chip">Affectionate</button><button class="n-chip">Energetic</button><button class="n-chip">Emotional</button><button class="n-chip">Irritable</button></div>
+        <textarea class="notes-area" id="pt-obs" rows="2" placeholder="Add a note or context..."></textarea>
+        <button class="btn-accent" style="margin-top:.75rem;" onclick="sendObs()">Save observation</button>
+      </div>
+      <p class="sec-label">notes history</p><div id="pt-notes-list"><p style="font-size:13px;color:var(--text-mut);padding:0 1rem;">Nothing yet.</p></div>
+      <div style="height:1rem;"></div>
+    </div>
+    <div class="tab-page" id="pt-settings">
+      <div class="topbar"><div class="wordmark" style="font-size:21px;">bloom</div><span style="font-size:12px;color:var(--text-mut);">settings</span></div>
+      <div style="padding-top:1.25rem;"><div class="pf-avatar" style="background:rgba(232,160,196,.1);" id="pt-av">—</div><p class="pf-name" id="pt-nm">—</p><p class="pf-email" id="pt-em">—</p><div class="pf-card"><div class="pf-row"><span class="pf-lbl">Connected to</span><span class="pf-val" id="pt-conn">—</span></div></div><button class="so-btn" onclick="signOut()">Sign out</button></div>
+    </div>
+    <nav class="p-nav">
+      <button class="pnav-it active" id="pn-today" onclick="switchPTab('today')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><span>Today</span></button>
+      <button class="pnav-it" id="pn-calendar" onclick="switchPTab('calendar')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Calendar</span></button>
+      <button class="pnav-it" id="pn-notes" onclick="switchPTab('notes')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Notes</span></button>
+      <button class="pnav-it" id="pn-settings" onclick="switchPTab('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></button>
+    </nav>
+  </div>
+</div><script>
+const SURL='https://xnymkdbreozxbdtdkfhx.supabase.co';
+const SKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhueW1rZGJyZW96eGJkdGRrZmh4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE5ODY5MzYsImV4cCI6MjA5NzU2MjkzNn0.LHRiZyqnC4M5bgwp_ZTmDu9J1PMzR-fl5_Srp4T7ZpY';
+const sb=supabase.createClient(SURL,SKEY);
+
+const PC={menstrual:'#E878A0',follicular:'#C47ED4',ovulation:'#9B6FD0',luteal:'#6B44B8'};
+const PL={menstrual:'Menstrual',follicular:'Follicular',ovulation:'Ovulation',luteal:'Luteal'};
+const PB={menstrual:'background:rgba(232,120,160,.14);color:#F0A0C4;border-color:rgba(232,120,160,.32)',follicular:'background:rgba(196,126,212,.14);color:#D8A0E8;border-color:rgba(196,126,212,.32)',ovulation:'background:rgba(155,111,208,.16);color:#C4A8E8;border-color:rgba(155,111,208,.38)',luteal:'background:rgba(107,68,184,.18);color:#B090E0;border-color:rgba(107,68,184,.4)'};
+const PD={menstrual:'Your body is renewing itself. Rest is productive. Warmth and gentleness are what you need most.',follicular:'Energy is quietly building. A good time to plan, create, and say yes to new things.',ovulation:"You're at your peak — radiant and magnetic. Your body is in full bloom.",luteal:'A reflective, inward season. Your intuition is sharpest now. Honor the need to slow down.'};
+const PARTNER_TIPS={menstrual:['Give her space to rest without guilt.','Warm gestures go a long way — her favorite show, low-pressure company.'],follicular:['Her energy is returning — great time to make plans together.'],ovulation:['She\'s at her most vibrant. Best time for quality time together.'],luteal:['Small acts of care matter most now. Patience goes a long way.']};
+const PARTNER_INSIGHTS={menstrual:"She's in her menstrual phase. Her body is renewing — she may feel low or introverted. Be a soft place to land.",follicular:"She's in her follicular phase — energy is building. Lean into connection.",ovulation:"She's at her peak. Expect her to be bright and communicative.",luteal:"She's in her luteal phase, winding down. Patience and small acts of care will mean a lot."};
+const COND_INFO={Endometriosis:{icon:'🌿',color:'#E878A0',summary:'Endometriosis can intensify menstrual pain and the luteal phase.',phases:{menstrual:'Pain may be intense. Heat and rest help most.',follicular:'Energy usually returns here.',ovulation:'Some experience ovulation pain more intensely.',luteal:'Pelvic pain may increase. Warmth helps.'}},PCOS:{icon:'⭕',color:'#C47ED4',summary:'PCOS often causes irregular cycles. bloom adapts predictions automatically.',phases:{menstrual:'Flow may be heavier or lighter.',follicular:'This phase may be longer.',ovulation:'Ovulation may be delayed.',luteal:'More pronounced PMS for some.'}},PMDD:{icon:'🌙',color:'#6B44B8',summary:'PMDD makes the luteal phase significantly harder. bloom monitors your mood and flags this window.',phases:{menstrual:'Symptoms often lift once your period begins.',follicular:'Your best-feeling phase.',ovulation:'Mood may still be good here.',luteal:'Your most challenging phase. bloom flags this window.'}},Fibroids:{icon:'🔴',color:'#E8943A',summary:'Fibroids often intensify menstrual flow and cramping.',phases:{menstrual:'Heavier flow and cramping are common.',follicular:'Symptoms typically ease.',ovulation:'Pelvic pressure may be noticeable.',luteal:'Heaviness may increase before your period.'}}};
+const PRIV_LBL={phase:'Current phase',mood:'Feelings & mood',symptoms:'Symptoms',flow:'Flow',sleep:'Sleep',notes:'Journal notes'};
+
+let user=null,profile=null,logs=[],cycleHistory=[],privacy={phase:true,mood:true,symptoms:true,flow:true,sleep:true,notes:true};
+let customFeelings=[],selWeight=0;
+let calY=new Date().getFullYear(),calMo=new Date().getMonth();
+let pCalY=new Date().getFullYear(),pCalMo=new Date().getMonth();
+let jOpen=false,sortOrd='new',fFrom='',fTo='';
+let obStep=1,obClN=28,obPlN=5,obCustomConds=[];
+let obData={name:'',cycleLen:28,periodLen:5,lastPeriod:'',symptoms:{menstrual:[],follicular:[],ovulation:[],luteal:[]},conditions:[],customConditions:[],painLevel:null,clotting:null,regularity:null};
+
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('s-'+id).classList.add('active');}
+
+async function init(){
+  showScreen('splash');
+  const{data:{session}}=await sb.auth.getSession();
+  if(session){user=session.user;await loadProfile();
+    if(!profile||!profile.last_period){showScreen('onboard');renderObStep();}
+    else{await loadLogs();await loadCycleHistory();showWelcome(profile.name,profile.partner_id?'partner':'main');}
+  }else{setTimeout(()=>showScreen('auth'),1800);}
+}
+
+function showAuth(m){
+  document.getElementById('a-in').style.display=m==='in'?'block':'none';
+  document.getElementById('a-up').style.display=m==='up'?'block':'none';
+  document.getElementById('a-pa').style.display=m==='pa'?'block':'none';
+  document.getElementById('pjoin').style.display=m==='pa'?'none':'block';
+  document.querySelectorAll('.err').forEach(e=>e.textContent='');
+}
+showAuth('in');
+
+async function doSignIn(){
+  const em=document.getElementById('si-em').value.trim(),pw=document.getElementById('si-pw').value;
+  const err=document.getElementById('si-err');
+  if(!em||!pw){err.textContent='Please fill in all fields.';return;}
+  const{data,error}=await sb.auth.signInWithPassword({email:em,password:pw});
+  if(error){err.textContent=error.message;return;}
+  user=data.user;await loadProfile();
+  if(!profile||!profile.last_period){showScreen('onboard');renderObStep();}
+  else{await loadLogs();await loadCycleHistory();showWelcome(profile.name,'main');}
+}
+
+async function doSignUp(){
+  const em=document.getElementById('su-em').value.trim(),pw=document.getElementById('su-pw').value,pw2=document.getElementById('su-pw2').value;
+  const err=document.getElementById('su-err');
+  if(!em||!pw||!pw2){err.textContent='Please fill in all fields.';return;}
+  if(pw.length<8){err.textContent='Password must be at least 8 characters.';return;}
+  if(pw!==pw2){err.textContent='Passwords do not match.';return;}
+  const{data,error}=await sb.auth.signUp({email:em,password:pw});
+  if(error){err.textContent=error.message;return;}
+  user=data.user;await loadProfile();showScreen('onboard');renderObStep();
+}
+
+async function doPartnerUp(){
+  const nm=document.getElementById('pa-nm').value.trim(),em=document.getElementById('pa-em').value.trim(),pw=document.getElementById('pa-pw').value,code=document.getElementById('pa-code').value.trim().toUpperCase();
+  const err=document.getElementById('pa-err');
+  if(!nm||!em||!pw||!code){err.textContent='Please fill in all fields.';return;}
+  const{data:hostData}=await sb.from('profiles').select('id,name').eq('invite_code',code).single();
+  if(!hostData){err.textContent='Invite code not found. Check with your partner.';return;}
+  const{data,error}=await sb.auth.signUp({email:em,password:pw});
+  if(error){err.textContent=error.message;return;}
+  user=data.user;
+  await sb.from('profiles').update({name:nm,partner_id:hostData.id}).eq('id',user.id);
+  await sb.from('profiles').update({partner_id:user.id,partner_name:nm}).eq('id',hostData.id);
+  await loadProfile();showWelcome(nm,'partner');
+}
+
+async function signOut(){await sb.auth.signOut();user=null;profile=null;logs=[];showScreen('auth');showAuth('in');}
+
+async function loadProfile(){
+  if(!user)return;
+  const{data}=await sb.from('profiles').select('*').eq('id',user.id).single();
+  profile=data;
+  const{data:priv}=await sb.from('privacy').select('*').eq('user_id',user.id).single();
+  if(priv)privacy=priv;
+}
+async function saveProfile(updates){await sb.from('profiles').update(updates).eq('id',user.id);profile={...profile,...updates};}
+async function loadLogs(){const{data}=await sb.from('logs').select('*').eq('user_id',user.id).order('date_label',{ascending:false}).limit(60);logs=data||[];}
+async function loadCycleHistory(){const{data}=await sb.from('cycle_history').select('detected_length').eq('user_id',user.id).order('detected_at',{ascending:true});cycleHistory=(data||[]).map(r=>r.detected_length);}
+
+function phaseFor(d,cl,pl){const ov=Math.round(cl/2)-1,ove=ov+2;if(d<=pl)return'menstrual';if(d<=ov)return'follicular';if(d<=ove)return'ovulation';return'luteal';}
+function cycDay(lp,cl){const last=new Date(lp),t=new Date();t.setHours(0,0,0,0);last.setHours(0,0,0,0);return((Math.floor((t-last)/86400000)%cl)+cl)%cl+1;}
+function daysUntil(lp,cl){const last=new Date(lp),t=new Date();t.setHours(0,0,0,0);last.setHours(0,0,0,0);return cl-((Math.floor((t-last)/86400000)%cl)+cl)%cl;}
+function phaseForDate(date,lp,cl,pl){const last=new Date(lp),d=new Date(date);d.setHours(0,0,0,0);last.setHours(0,0,0,0);const diff=Math.floor((d-last)/86400000);const cd=((diff%cl)+cl)%cl+1;return phaseFor(cd,cl,pl);}
+function getEff(){if(!cycleHistory.length)return{length:profile?.cycle_len||28,learned:false,cycles:0};const w=cycleHistory.map((_,i)=>i+1),tw=w.reduce((a,b)=>a+b,0);return{length:Math.max(20,Math.min(45,Math.round(cycleHistory.reduce((s,v,i)=>s+v*w[i],0)/tw))),learned:true,cycles:cycleHistory.length};}
+
+const MW={Happy:2,Calm:2,Energized:2,Grateful:2,Content:1,Sensitive:-1,Tired:-1,Disconnected:-1,Anxious:-2,Irritable:-2,Sad:-2,Overwhelmed:-2};
+function computeMood(feelings,customs=[]){
+  if(!feelings.length&&!customs.length)return null;
+  const allW=[...feelings.map(f=>{const k=f.replace(/^[^\w\s]+\s/,'');return MW[k]||0;}),...customs.map(c=>c.weight||0)];
+  const raw=allW.reduce((a,b)=>a+b,0),max=allW.length*2,min=allW.length*-2;
+  const n=max===min?50:Math.round(((raw-min)/(max-min))*100);
+  return n>=70?{text:'Positive',color:'#9B6FD0',n}:n>=50?{text:'Good',color:'#C47ED4',n}:n>=40?{text:'Mixed',color:'#D4A843',n}:n>=25?{text:'Tough day',color:'#E8943A',n}:{text:'Low',color:'#E878A0',n};
+}
+function updateMoodUI(){
+  const sel=[...document.querySelectorAll('#mood-row .mood-chip.sel')].map(b=>b.textContent.trim());
+  const r=computeMood(sel,customFeelings);
+  const row=document.getElementById('msr');
+  if(!r){row.style.display='none';return;}
+  row.style.display='flex';
+  document.getElementById('msb').style.cssText=`width:${r.n}%;background:${r.color};`;
+  document.getElementById('msv').textContent=r.text;document.getElementById('msv').style.color=r.color;
+}
+document.querySelectorAll('#mood-row .mood-chip').forEach(b=>b.addEventListener('click',()=>{b.classList.toggle('sel');updateMoodUI();}));
+function toggleOther(){document.getElementById('other-wrap').classList.toggle('open');}
+function selW(btn){selWeight=parseInt(btn.dataset.w);document.querySelectorAll('#wrow .weight-btn').forEach(b=>b.classList.remove('wp','wn','wg'));btn.classList.add(selWeight>0?'wp':selWeight<0?'wg':'wn');}
+function addCustom(){
+  const inp=document.getElementById('other-text');const label=inp.value.trim();if(!label)return;
+  if(customFeelings.find(f=>f.label.toLowerCase()===label.toLowerCase()))return;
+  customFeelings.push({label,weight:selWeight});inp.value='';
+  renderCustomChips();updateMoodUI();
+  document.getElementById('other-wrap').classList.remove('open');
+  selWeight=0;document.querySelectorAll('#wrow .weight-btn').forEach(b=>b.classList.remove('wp','wn','wg'));document.querySelector('#wrow .weight-btn[data-w="0"]').classList.add('wn');
+}
+document.getElementById('other-text').addEventListener('keydown',e=>{if(e.key==='Enter')addCustom();});
+function removeCustom(label){customFeelings=customFeelings.filter(f=>f.label!==label);renderCustomChips();updateMoodUI();}
+function renderCustomChips(){
+  document.querySelectorAll('.custom-chip').forEach(el=>el.remove());
+  const row=document.getElementById('mood-row'),ob=document.getElementById('other-btn');
+  customFeelings.forEach(cf=>{
+    const chip=document.createElement('div');chip.className='custom-chip';
+    const emoji=cf.weight>0?'✨':cf.weight<0?'💙':'·';
+    chip.innerHTML=`${emoji} ${cf.label}<span class="custom-chip-x" onclick="removeCustom('${cf.label.replace(/'/g,"\\'")}')">×</span>`;
+    row.insertBefore(chip,ob);
+  });
+}
+
+document.querySelectorAll('#flow-row .flow-btn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#flow-row .flow-btn').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');}));
+document.querySelectorAll('#qual-row .seg-btn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#qual-row .seg-btn').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');}));
+document.querySelectorAll('#sym-row .chip').forEach(b=>b.addEventListener('click',()=>b.classList.toggle('sel')));
+document.querySelectorAll('#notice-chips .n-chip').forEach(b=>b.addEventListener('click',()=>b.classList.toggle('sel')));
+document.getElementById('slp').addEventListener('input',function(){document.getElementById('slp-lbl').textContent=parseFloat(this.value).toFixed(1);});
+
+async function saveLog(){
+  if(!profile?.last_period)return;
+  const eff=getEff(),cl=eff.length;
+  const today=new Date(),dl=today.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  const cd=cycDay(profile.last_period,cl),ph=phaseFor(cd,cl,profile.period_len||5);
+  const feelings=[...document.querySelectorAll('#mood-row .mood-chip.sel')].map(b=>b.textContent.trim());
+  const r=computeMood(feelings,customFeelings);
+  const flow=document.querySelector('#flow-row .flow-btn.sel')?.textContent||null;
+  const sleepHrs=parseFloat(document.getElementById('slp').value);
+  const sleepQuality=document.querySelector('#qual-row .seg-btn.sel')?.textContent||null;
+  const symptoms=[...document.querySelectorAll('#sym-row .chip.sel')].map(b=>b.textContent);
+  const notes=document.getElementById('notes-inp').value.trim();
+  const entry={user_id:user.id,date_label:dl,cycle_day:cd,phase:ph,feelings,custom_feelings:customFeelings,mood_score_text:r?.text||null,mood_score_color:r?.color||null,flow,sleep_hrs:sleepHrs,sleep_quality:sleepQuality,symptoms,notes};
+  await sb.from('logs').upsert(entry,{onConflict:'user_id,date_label'});
+  if(flow&&flow!=='None'&&flow!=='Spotting'){
+    const prevFlow=logs.filter(l=>l.flow&&l.flow!=='None'&&l.flow!=='Spotting');
+    if(prevFlow.length){
+      const todayTs=today.getTime();
+      const prev=prevFlow.map(l=>new Date(l.date_label).getTime()).filter(t=>t<todayTs).sort((a,b)=>b-a);
+      if(prev.length){const days=Math.round((todayTs-prev[0])/86400000);if(days>=20&&days<=45){await sb.from('cycle_history').insert({user_id:user.id,detected_length:days});cycleHistory.push(days);}}
+    }
+  }
+  await loadLogs();loadDashboard();
+  const t=document.getElementById('log-toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+function showWelcome(name,type){
+  document.getElementById('wf-eye').textContent=type==='partner'?'connected as partner':'welcome back';
+  document.getElementById('wf-name').textContent=name||'friend';
+  showScreen('welcome');
+  setTimeout(()=>{
+    if(type==='partner'){loadPartnerDash();showScreen('partner-app');}
+    else{loadDashboard();showScreen('app');switchTab('home');}
+  },2000);
+}
+
+function loadDashboard(){
+  if(!profile?.last_period)return;
+  const eff=getEff(),cl=eff.length;
+  const today=new Date();
+  document.getElementById('today-lbl').textContent=today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  const cd=cycDay(profile.last_period,cl),ph=phaseFor(cd,cl,profile.period_len||5);
+  document.getElementById('day-num').textContent=cd;
+  const badge=document.getElementById('ph-badge');badge.textContent=PL[ph];badge.style.cssText+=';'+PB[ph];
+  document.getElementById('ph-desc').textContent=PD[ph];
+  const bar=document.getElementById('cyc-bar');bar.innerHTML='';const seen=new Set();
+  for(let i=1;i<=cl;i++){const iph=phaseFor(i,cl,profile.period_len||5);const dot=document.createElement('div');dot.className='cyc-dot';dot.style.background=PC[iph];dot.style.opacity=i===cd?'1':i<cd?'0.5':'0.15';if(i===cd)dot.style.transform='scaleY(1.6)';bar.appendChild(dot);seen.add(iph);}
+  const leg=document.getElementById('ph-legend');leg.innerHTML='';
+  ['menstrual','follicular','ovulation','luteal'].forEach(ph=>{if(!seen.has(ph))return;const el=document.createElement('div');el.className='leg-item';el.innerHTML=`<div class="leg-dot" style="background:${PC[ph]}"></div>${PL[ph]}`;leg.appendChild(el);});
+  const slpLogs=logs.filter(l=>l.sleep_hrs);
+  document.getElementById('i-sleep').textContent=slpLogs.length?(slpLogs.reduce((a,b)=>a+parseFloat(b.sleep_hrs),0)/slpLogs.length).toFixed(1)+' hrs':'No data yet';
+  const du=daysUntil(profile.last_period,cl);
+  document.getElementById('i-next').textContent=du===0?'Today':'In '+du+' day'+(du>1?'s':'');
+  const dl=today.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  const tl=logs.find(l=>l.date_label===dl);
+  const mEl=document.getElementById('i-mood');
+  if(tl?.mood_score_text){mEl.textContent=tl.mood_score_text;mEl.style.color=tl.mood_score_color||'';}else{mEl.textContent='Not logged';mEl.style.color='';}
+  const fl=logs.find(l=>l.flow&&l.flow!=='None');
+  document.getElementById('i-flow').textContent=fl?fl.date_label:'Not logged';
+  renderJournal();prefillToday(tl);loadPartnerTab();checkMessages();
+}
+
+function prefillToday(tl){
+  if(!tl)return;
+  if(tl.feelings)document.querySelectorAll('#mood-row .mood-chip').forEach(b=>{if(tl.feelings.includes(b.textContent.trim()))b.classList.add('sel');});
+  if(tl.custom_feelings){customFeelings=tl.custom_feelings||[];renderCustomChips();}
+  updateMoodUI();
+  if(tl.flow)document.querySelectorAll('#flow-row .flow-btn').forEach(b=>{if(b.textContent===tl.flow)b.classList.add('sel');});
+  if(tl.sleep_hrs){document.getElementById('slp').value=tl.sleep_hrs;document.getElementById('slp-lbl').textContent=tl.sleep_hrs;}
+  if(tl.sleep_quality)document.querySelectorAll('#qual-row .seg-btn').forEach(b=>{if(b.textContent===tl.sleep_quality)b.classList.add('sel');});
+  if(tl.symptoms)document.querySelectorAll('#sym-row .chip').forEach(b=>{if(tl.symptoms.includes(b.textContent))b.classList.add('sel');});
+  if(tl.notes)document.getElementById('notes-inp').value=tl.notes;
+}
+
+function toggleJ(){jOpen=!jOpen;document.getElementById('j-body').classList.toggle('open',jOpen);document.getElementById('j-chev').classList.toggle('open',jOpen);if(jOpen)renderJournal();}
+function setSort(s){sortOrd=s;document.getElementById('s-new').classList.toggle('on',s==='new');document.getElementById('s-old').classList.toggle('on',s==='old');renderJournal();}
+function filterJ(){fFrom=document.getElementById('f-from').value;fTo=document.getElementById('f-to').value;renderJournal();}
+function clearF(){fFrom='';fTo='';sortOrd='new';document.getElementById('f-from').value='';document.getElementById('f-to').value='';document.getElementById('s-new').classList.add('on');document.getElementById('s-old').classList.remove('on');renderJournal();}
+function renderJournal(){
+  document.getElementById('j-count').textContent=logs.length;
+  let f=[...logs];
+  if(fFrom)f=f.filter(l=>new Date(l.date_label)>=new Date(fFrom));
+  if(fTo)f=f.filter(l=>new Date(l.date_label)<=new Date(new Date(fTo).getTime()+86400000));
+  if(sortOrd==='old')f.reverse();
+  const list=document.getElementById('hist-list');list.innerHTML='';
+  document.getElementById('j-rc').textContent=(fFrom||fTo)?`Showing ${f.length} of ${logs.length} entries`:'';
+  if(!f.length){list.innerHTML='<p style="font-size:13px;color:var(--text-mut);padding:.25rem 0;font-style:italic;">No entries match.</p>';return;}
+  f.slice(0,50).forEach(log=>{
+    const ph=log.phase||'luteal';const ms=log.mood_score_text;
+    const el=document.createElement('div');el.className='hist-item';
+    el.innerHTML=`<div class="h-dot" style="background:${PC[ph]}"></div><div style="flex:1;min-width:0;"><p class="h-date">Day ${log.cycle_day} · ${log.date_label}${ms?` · <span style="color:${log.mood_score_color};font-weight:500;">${ms}</span>`:''}</p><p class="h-meta">${PL[ph]} · ${(log.feelings||[]).join(', ')||'—'} · Flow: ${log.flow||'—'} · ${log.sleep_hrs||'—'}h</p>${log.notes?`<p class="h-note">"${log.notes}"</p>`:''}</div>`;
+    list.appendChild(el);
+  });
+}
+
+function switchTab(tab){
+  document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-it').forEach(n=>n.classList.remove('active'));
+  document.getElementById('t-'+tab).classList.add('active');
+  document.getElementById('n-'+tab).classList.add('active');
+  document.getElementById('t-'+tab).scrollTop=0;
+  if(tab==='calendar')buildCal();
+  if(tab==='insights')loadInsights();
+  if(tab==='partner')loadPartnerTab();
+  if(tab==='profile')loadProfileTab();
+}
+function switchPTab(tab){
+  ['today','calendar','notes','settings'].forEach(t=>{document.getElementById('pt-'+t).classList.remove('active');document.getElementById('pn-'+t).classList.remove('active');});
+  document.getElementById('pt-'+tab).classList.add('active');document.getElementById('pn-'+tab).classList.add('active');
+}
+
+function buildCal(){
+  if(!profile?.last_period)return;
+  const eff=getEff();
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('cal-mo').textContent=months[calMo]+' '+calY;
+  const grid=document.getElementById('cal-grid');grid.innerHTML='';
+  ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(d=>{const el=document.createElement('div');el.className='cal-dow';el.textContent=d;grid.appendChild(el);});
+  const todayD=new Date();todayD.setHours(0,0,0,0);
+  const fd=new Date(calY,calMo,1).getDay(),dim=new Date(calY,calMo+1,0).getDate();
+  for(let i=0;i<fd;i++)grid.appendChild(Object.assign(document.createElement('div'),{className:'cal-day'}));
+  const seen=new Set();
+  for(let d=1;d<=dim;d++){
+    const date=new Date(calY,calMo,d);date.setHours(0,0,0,0);
+    const ph=phaseForDate(date,profile.last_period,eff.length,profile.period_len||5);const col=PC[ph];
+    const isPast=date<todayD,isToday=date.getTime()===todayD.getTime();
+    const el=document.createElement('div');el.className='cal-day';
+    const c=document.createElement('div');c.style.cssText=`width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-family:'DM Sans',sans-serif;`;
+    if(isPast||isToday){c.style.background=col;c.style.color='rgba(255,255,255,.92)';if(isToday){c.style.outline=`2.5px solid ${col}`;c.style.outlineOffset='2px';c.style.fontWeight='500';}}
+    else{c.style.border=`1.5px solid ${col}`;c.style.color=col;c.style.opacity='.55';}
+    c.textContent=d;el.appendChild(c);grid.appendChild(el);seen.add(ph);
+  }
+  const leg=document.getElementById('cal-legend');leg.innerHTML='';
+  ['menstrual','follicular','ovulation','luteal'].forEach(ph=>{if(!seen.has(ph))return;const el=document.createElement('div');el.className='leg-item';el.innerHTML=`<div class="leg-dot" style="background:${PC[ph]}"></div>${PL[ph]}`;leg.appendChild(el);});
+}
+function calNav(dir){calMo+=dir;if(calMo>11){calMo=0;calY++;}if(calMo<0){calMo=11;calY--;}buildCal();}
+
+function loadInsights(){
+  if(!profile?.last_period)return;
+  const eff=getEff(),cl=eff.length;
+  document.getElementById('learn-wrap').style.display='block';
+  document.getElementById('learn-body').textContent=eff.learned?`bloom has detected your cycle from ${eff.cycles} period${eff.cycles>1?'s':''}. Length updated from ${profile.cycle_len} to ${cl} days.`:'Log your flow when your period starts and bloom will refine your cycle length over time.';
+  const abw=document.getElementById('adapt-badge-wrap');
+  if(eff.learned){abw.style.display='block';document.getElementById('adapt-badge-txt').textContent=`Learned from ${eff.cycles} period${eff.cycles>1?'s':''} · ${cl} days`;}else abw.style.display='none';
+  const pl=profile.period_len||5,ovS=Math.round(cl/2)-1,ovL=3,folL=ovS-pl,lutL=cl-pl-folL-ovL;
+  buildDonut([{name:'Menstrual',days:pl,color:PC.menstrual},{name:'Follicular',days:folL,color:PC.follicular},{name:'Ovulation',days:ovL,color:PC.ovulation},{name:'Luteal',days:lutL,color:PC.luteal}],cl);
+  const se=document.getElementById('cycle-stats');se.innerHTML='';
+  [{lbl:'Effective cycle length',val:cl+' days',sub:eff.learned?'Learned from your data':null},{lbl:'Original estimate',val:(profile.cycle_len||28)+' days'},{lbl:'Period length',val:pl+' days'},{lbl:'Regularity',val:profile.regularity||'Not set'}].forEach(r=>{const el=document.createElement('div');el.className='stat-row';el.innerHTML=`<div><p class="stat-lbl">${r.lbl}</p>${r.sub?`<p class="stat-sub">${r.sub}</p>`:''}</div><span class="stat-val">${r.val}</span>`;se.appendChild(el);});
+  const pe=document.getElementById('pred-list');pe.innerHTML='';
+  const du=daysUntil(profile.last_period,cl),cd=cycDay(profile.last_period,cl),ovD=Math.round(cl/2),dOv=cd<=ovD?ovD-cd:cl-cd+ovD,lutD=ovD+3,dLut=cd<=lutD?lutD-cd:cl-cd+lutD;
+  [{label:'Next period',days:du,col:PC.menstrual},{label:'Ovulation window',days:dOv,col:PC.ovulation},{label:'Luteal phase begins',days:dLut,col:PC.luteal}].forEach(pred=>{const el=document.createElement('div');el.className='stat-row';el.innerHTML=`<div style="display:flex;align-items:center;gap:8px;"><div style="width:8px;height:8px;border-radius:50%;background:${pred.col};flex-shrink:0;"></div><span class="stat-lbl">${pred.label}</span></div><span class="stat-val" style="color:${pred.col};">${pred.days===0?'Today':'In '+pred.days+' day'+(pred.days>1?'s':'')}</span>`;pe.appendChild(el);});
+  const allC=[...(profile.conditions||[]),...(profile.custom_conditions||[])];
+  const cs=document.getElementById('cond-section'),cl2=document.getElementById('cond-list');cl2.innerHTML='';
+  if(allC.length){cs.style.display='block';allC.forEach(cond=>{const info=COND_INFO[cond];const el=document.createElement('div');el.className='cond-insight';if(!info){el.style.cssText='border-color:rgba(232,160,196,.3);background:rgba(232,160,196,.04);';el.innerHTML=`<div class="ci-hdr"><span>💜</span><span class="ci-name">${cond}</span></div><p class="ci-body">bloom is tracking patterns for ${cond}.</p>`;cl2.appendChild(el);return;}el.style.cssText=`border-color:${info.color}40;background:${info.color}06;`;const phr=Object.entries(info.phases).map(([ph,txt])=>`<div style="margin-bottom:7px;"><div style="display:flex;align-items:center;gap:5px;margin-bottom:2px;"><div style="width:5px;height:5px;border-radius:50%;background:${PC[ph]};flex-shrink:0;"></div><span style="font-size:10px;font-weight:500;color:${PC[ph]};text-transform:uppercase;letter-spacing:.05em;">${PL[ph]}</span></div><p style="font-size:12px;color:var(--text-sec);line-height:1.55;padding-left:10px;">${txt}</p></div>`).join('');el.innerHTML=`<div class="ci-hdr"><span>${info.icon}</span><span class="ci-name">${cond}</span></div><p class="ci-body" style="margin-bottom:.8rem;">${info.summary}</p><div style="border-top:.5px solid ${info.color}20;padding-top:.8rem;">${phr}</div>`;cl2.appendChild(el);});}else cs.style.display='none';
+  const sm={};logs.forEach(l=>(l.symptoms||[]).forEach(s=>{sm[s]=(sm[s]||0)+1;}));
+  const ss=Object.entries(sm).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const sEl=document.getElementById('sym-list');sEl.innerHTML='';
+  if(ss.length){const mx=ss[0][1];ss.forEach(([n,c])=>{const el=document.createElement('div');el.className='sym-row';el.innerHTML=`<span class="sym-name">${n}</span><div class="sym-bar-w"><div class="sym-bar" style="width:${Math.round(c/mx*100)}%"></div></div><span class="sym-cnt">${c}x</span>`;sEl.appendChild(el);});}
+  else sEl.innerHTML='<p style="font-size:13px;color:var(--text-mut);font-style:italic;">Log a few days to see patterns.</p>';
+  const d14=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);d14.push({dl:d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),s:d.getDate().toString()});}
+  buildMini('mood-chart','mood-labels',d14,'mood');buildMini('sleep-chart','sleep-labels',d14,'sleep');
+}
+function buildDonut(phases,total){
+  const svg=document.getElementById('donut-svg');while(svg.children.length>1)svg.removeChild(svg.lastChild);
+  const r=38,circ=2*Math.PI*r;let off=0;
+  phases.forEach(ph=>{const f=ph.days/total,d=f*circ,g=circ-d;const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',50);c.setAttribute('cy',50);c.setAttribute('r',r);c.setAttribute('fill','none');c.setAttribute('stroke',ph.color);c.setAttribute('stroke-width','12');c.setAttribute('stroke-dasharray',`${d} ${g}`);c.setAttribute('stroke-dashoffset',-off*circ);c.setAttribute('transform','rotate(-90 50 50)');svg.appendChild(c);off+=f;});
+  const leg=document.getElementById('donut-leg');leg.innerHTML='';
+  phases.forEach(ph=>{const row=document.createElement('div');row.className='d-leg-row';row.innerHTML=`<div class="d-leg-l"><div class="d-leg-dot" style="background:${ph.color}"></div><span class="d-leg-name">${ph.name}</span></div><span class="d-leg-days">${ph.days}d</span>`;leg.appendChild(row);});
+}
+function buildMini(cId,lId,days,type){
+  const chart=document.getElementById(cId),labels=document.getElementById(lId);chart.innerHTML='';labels.innerHTML='';
+  days.forEach((d,i)=>{
+    const log=logs.find(l=>l.date_label===d.dl);let v=null;
+    if(log){if(type==='mood'&&log.mood_score_text){const map={Positive:90,Good:75,Mixed:55,'Tough day':35,Low:20};v=map[log.mood_score_text]||50;}else if(type==='sleep'&&log.sleep_hrs)v=Math.round((parseFloat(log.sleep_hrs)/13)*100);}
+    const bar=document.createElement('div');bar.className='mini-bar';
+    if(v===null)bar.style.cssText='height:3px;background:var(--bg-chip);';
+    else{const h=Math.max(3,Math.round((v/100)*38));const col=type==='mood'?(v>=70?PC.ovulation:v>=50?PC.follicular:v>=30?'#D4A843':PC.menstrual):PC.follicular;bar.style.cssText=`height:${h}px;background:${col};`;}
+    chart.appendChild(bar);
+    const lbl=document.createElement('div');lbl.className='mini-lbl';lbl.textContent=i%3===0?d.s:'';labels.appendChild(lbl);
+  });
+}
+
+async function loadPartnerTab(){
+  if(!profile)return;
+  if(profile.partner_id){
+    document.getElementById('no-partner').style.display='none';document.getElementById('has-partner').style.display='block';
+    const{data:pp}=await sb.from('profiles').select('name').eq('id',profile.partner_id).single();
+    document.getElementById('conn-name').textContent=pp?.name||'Your partner';
+    renderPrivToggles();
+    const{data:msgs}=await sb.from('messages').select('*').eq('host_user_id',user.id).order('sent_at',{ascending:false}).limit(20);
+    renderInbox(msgs||[]);
+  }else{
+    document.getElementById('no-partner').style.display='block';document.getElementById('has-partner').style.display='none';
+    document.getElementById('invite-code').textContent=profile.invite_code||'—';
+  }
+}
+function renderPrivToggles(){
+  const wrap=document.getElementById('priv-toggles');wrap.innerHTML='';
+  Object.keys(PRIV_LBL).forEach(key=>{const row=document.createElement('div');row.className='tog-row';const on=privacy[key]!==false;row.innerHTML=`<span class="tog-lbl">${PRIV_LBL[key]}</span><button class="tog ${on?'on':'off'}" onclick="togglePriv('${key}')"></button>`;wrap.appendChild(row);});
+}
+async function togglePriv(key){privacy[key]=!privacy[key];await sb.from('privacy').upsert({user_id:user.id,...privacy});renderPrivToggles();}
+function renderInbox(msgs){
+  const list=document.getElementById('inbox-list');list.innerHTML='';
+  if(!msgs.length){list.innerHTML='<p style="font-size:13px;color:var(--text-mut);padding:0 1rem;">No messages yet.</p>';return;}
+  msgs.forEach(m=>{const el=document.createElement('div');el.className='msg-item';el.innerHTML=`<p class="msg-sender">${m.sender_name}</p><p class="msg-body">${m.body}</p><p class="msg-time">${new Date(m.sent_at).toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</p>`;list.appendChild(el);});
+}
+async function checkMessages(){
+  if(!profile?.partner_id)return;
+  const{data:msgs}=await sb.from('messages').select('*').eq('host_user_id',user.id).order('sent_at',{ascending:false}).limit(1);
+  if(msgs?.length){const last=msgs[0];document.getElementById('strip-txt').textContent=`💌 ${last.sender_name}: "${last.body.substring(0,50)}${last.body.length>50?'…':''}"`;document.getElementById('msg-strip').style.display='block';}
+}
+function copyCode(){const code=profile?.invite_code||'—';try{navigator.clipboard.writeText(code);}catch(e){}alert('Code copied: '+code);}
+
+async function loadPartnerDash(){
+  if(!profile?.partner_id)return;
+  const{data:hp}=await sb.from('profiles').select('*').eq('id',profile.partner_id).single();
+  if(!hp?.last_period)return;
+  const{data:hostPriv}=await sb.from('privacy').select('*').eq('user_id',hp.id).single();
+  const priv=hostPriv||{phase:true,mood:true,symptoms:true,flow:true,sleep:true,notes:true};
+  const{data:hostLogs}=await sb.from('logs').select('*').eq('user_id',hp.id).order('date_label',{ascending:false}).limit(10);
+  const cl=hp.cycle_len||28;
+  document.getElementById('pt-of-lbl').textContent="today · "+hp.name+"'s cycle";
+  const cd=cycDay(hp.last_period,cl),ph=phaseFor(cd,cl,hp.period_len||5);
+  if(priv.phase!==false){
+    document.getElementById('pt-day').textContent=cd;
+    const badge=document.getElementById('pt-badge');badge.textContent=PL[ph];badge.style.cssText+=';'+PB[ph];
+    document.getElementById('pt-insight').textContent=PARTNER_INSIGHTS[ph];
+    const bar=document.getElementById('pt-bar');bar.innerHTML='';
+    for(let i=1;i<=cl;i++){const iph=phaseFor(i,cl,hp.period_len||5);const dot=document.createElement('div');dot.className='cyc-dot';dot.style.background=PC[iph];dot.style.opacity=i===cd?'1':i<cd?'0.5':'0.15';if(i===cd)dot.style.transform='scaleY(1.6)';bar.appendChild(dot);}
+  }else{document.getElementById('pt-day').textContent='—';document.getElementById('pt-badge').textContent='Hidden';document.getElementById('pt-insight').textContent='Your partner has hidden this.';}
+  const tips=document.getElementById('pt-tips');tips.innerHTML='';
+  (PARTNER_TIPS[ph]||[]).forEach(tip=>{const el=document.createElement('div');el.className='tip-card';el.innerHTML=`<p class="tip-lbl">Tip for you</p><p class="tip-body">${tip}</p>`;tips.appendChild(el);});
+  const snap=document.getElementById('pt-snap');snap.innerHTML='';
+  const todayDl=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  const tl=hostLogs?.find(l=>l.date_label===todayDl);
+  [{lbl:'Mood',val:priv.mood!==false&&tl?.mood_score_text?tl.mood_score_text:'—',icon:'😊',col:priv.mood!==false?tl?.mood_score_color||'':''},{lbl:'Sleep',val:priv.sleep!==false&&tl?.sleep_hrs?tl.sleep_hrs+'h':'—',icon:'🌙',col:''},{lbl:'Flow',val:priv.flow!==false&&tl?.flow?tl.flow:'—',icon:'💧',col:''}].forEach(s=>{const el=document.createElement('div');el.className='ins-card';el.innerHTML=`<div style="font-size:18px;margin-bottom:6px;">${s.icon}</div><p class="ins-lbl">${s.lbl}</p><p class="ins-val" style="${s.col?'color:'+s.col+';':''}">${s.val}</p>`;snap.appendChild(el);});
+  const notesWrap=document.getElementById('pt-her-notes');notesWrap.innerHTML='';
+  if(priv.notes!==false&&hostLogs?.length){
+    const withNotes=hostLogs.filter(l=>l.notes);
+    if(withNotes.length){withNotes.slice(0,3).forEach(log=>{const el=document.createElement('div');el.style.cssText='padding:.85rem 1rem;background:#1E0F1A;border-radius:14px;border:.5px solid var(--bdr-acc);margin-bottom:8px;';el.innerHTML=`<p style="font-size:10px;color:var(--text-mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;">Day ${log.cycle_day} · ${log.date_label}</p><p style="font-size:13px;color:var(--text-sec);line-height:1.6;">"${log.notes}"</p>`;notesWrap.appendChild(el);});}
+    else notesWrap.innerHTML='<p style="font-size:13px;color:var(--text-mut);font-style:italic;">No notes logged yet.</p>';
+  }
+  buildPartnerCal(hp);
+  document.getElementById('pt-av').textContent=profile.name?.charAt(0)||'?';
+  document.getElementById('pt-nm').textContent=profile.name||'—';
+  document.getElementById('pt-em').textContent=user.email||'—';
+  document.getElementById('pt-conn').textContent=hp.name||'—';
+}
+function buildPartnerCal(hp){
+  if(!hp?.last_period)return;
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('pt-cal-mo').textContent=months[pCalMo]+' '+pCalY;
+  const grid=document.getElementById('pt-cal-grid');grid.innerHTML='';
+  ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(d=>{const el=document.createElement('div');el.className='cal-dow';el.textContent=d;grid.appendChild(el);});
+  const todayD=new Date();todayD.setHours(0,0,0,0);
+  const fd=new Date(pCalY,pCalMo,1).getDay(),dim=new Date(pCalY,pCalMo+1,0).getDate();
+  for(let i=0;i<fd;i++)grid.appendChild(Object.assign(document.createElement('div'),{className:'cal-day'}));
+  const seen=new Set();
+  for(let d=1;d<=dim;d++){
+    const date=new Date(pCalY,pCalMo,d);date.setHours(0,0,0,0);
+    const ph=phaseForDate(date,hp.last_period,hp.cycle_len||28,hp.period_len||5);const col=PC[ph];
+    const isPast=date<todayD,isToday=date.getTime()===todayD.getTime();
+    const el=document.createElement('div');el.className='cal-day';
+    const c=document.createElement('div');c.style.cssText=`width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-family:'DM Sans',sans-serif;`;
+    if(isPast||isToday){c.style.background=col;c.style.color='rgba(255,255,255,.92)';if(isToday){c.style.outline=`2.5px solid ${col}`;c.style.outlineOffset='2px';c.style.fontWeight='500';}}
+    else{c.style.border=`1.5px solid ${col}`;c.style.color=col;c.style.opacity='.55';}
+    c.textContent=d;el.appendChild(c);grid.appendChild(el);seen.add(ph);
+  }
+  const leg=document.getElementById('pt-cal-legend');leg.innerHTML='';
+  ['menstrual','follicular','ovulation','luteal'].forEach(ph=>{if(!seen.has(ph))return;const el=document.createElement('div');el.className='leg-item';el.innerHTML=`<div class="leg-dot" style="background:${PC[ph]}"></div>${PL[ph]}`;leg.appendChild(el);});
+  const up=document.getElementById('pt-upcoming');up.innerHTML='';
+  const du=daysUntil(hp.last_period,hp.cycle_len||28);
+  [{label:'Next period',days:du,col:PC.menstrual},{label:'Ovulation window',days:Math.max(0,du-(hp.period_len||5)-2),col:PC.ovulation}].forEach(ev=>{const el=document.createElement('div');el.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:.85rem 1rem;background:#1E0F1A;border-radius:12px;border:.5px solid var(--bdr-acc);';el.innerHTML=`<div style="display:flex;align-items:center;gap:10px;"><div style="width:8px;height:8px;border-radius:50%;background:${ev.col};flex-shrink:0;"></div><span style="font-size:13px;color:var(--text-sec);">${ev.label}</span></div><span style="font-size:13px;color:var(--text-mut);">${ev.days===0?'Today':'In '+ev.days+' day'+(ev.days!==1?'s':'')}</span>`;up.appendChild(el);});
+}
+function pCalNav(dir){pCalMo+=dir;if(pCalMo>11){pCalMo=0;pCalY++;}if(pCalMo<0){pCalMo=11;pCalY--;}if(profile?.partner_id)sb.from('profiles').select('*').eq('id',profile.partner_id).single().then(({data:hp})=>{if(hp)buildPartnerCal(hp);});}
+
+async function sendNote(){
+  const txt=document.getElementById('pt-note').value.trim();if(!txt)return;
+  if(!profile?.partner_id)return;
+  await sb.from('messages').insert({host_user_id:profile.partner_id,sender_name:profile.name||'Your partner',body:txt});
+  document.getElementById('pt-note').value='';
+  alert('Note sent!');
+}
+async function sendObs(){
+  const noticed=[...document.querySelectorAll('#notice-chips .n-chip.sel')].map(b=>b.textContent);
+  const body=document.getElementById('pt-obs').value.trim();if(!noticed.length&&!body)return;
+  await sb.from('observations').insert({partner_user_id:user.id,noticed,body});
+  document.getElementById('pt-obs').value='';
+  document.querySelectorAll('#notice-chips .n-chip').forEach(b=>b.classList.remove('sel'));
+  const list=document.getElementById('pt-notes-list');
+  const el=document.createElement('div');el.className='p-msg-item';el.innerHTML=`${noticed.length?`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">${noticed.map(n=>`<span style="font-size:11px;padding:3px 8px;border-radius:99px;background:var(--acc-soft);color:var(--accent);border:.5px solid var(--bdr-acc);">${n}</span>`).join('')}</div>`:''}${body?`<p style="font-size:13px;color:var(--text-sec);line-height:1.6;">${body}</p>`:''}`;
+  if(list.children.length===1&&list.children[0].tagName==='P')list.innerHTML='';
+  list.insertBefore(el,list.firstChild);
+}
+
+function loadProfileTab(){
+  if(!profile)return;
+  document.getElementById('pf-av').textContent=profile.name?.charAt(0)||'?';
+  document.getElementById('pf-nm').textContent=profile.name||'—';
+  document.getElementById('pf-em').textContent=user.email||'—';
+  const eff=getEff(),allC=[...(profile.conditions||[]),...(profile.custom_conditions||[])];
+  const card=document.getElementById('pf-card');card.innerHTML='';
+  [{lbl:'Cycle length',val:eff.learned?eff.length+' days (learned)':(profile.cycle_len||28)+' days'},{lbl:'Period length',val:(profile.period_len||5)+' days'},{lbl:'Regularity',val:profile.regularity||'—'},{lbl:'Logs saved',val:logs.length+' entries'},{lbl:'Health notes',val:allC.length?null:'Nothing shared',tags:allC.length?allC:null}].forEach(r=>{
+    const el=document.createElement('div');el.className='pf-row';
+    if(r.tags)el.innerHTML=`<span class="pf-lbl">${r.lbl}</span><div class="health-tags">${r.tags.map(t=>`<span class="h-tag">${t}</span>`).join('')}</div>`;
+    else el.innerHTML=`<span class="pf-lbl">${r.lbl}</span><span class="pf-val">${r.val}</span>`;
+    card.appendChild(el);
+  });
+}
+
+// ── ONBOARDING ──
+const OB_STEPS=[
+  {eye:'getting started',title:'Nice to meet you',sub:'What should we call you?',type:'name'},
+  {eye:'your rhythm',title:'Tell me about your cycle',sub:'These are starting estimates — bloom refines them with you over time.',type:'cycle'},
+  {eye:'phase symptoms',title:'During your period',sub:'Select anything that typically shows up for you.',type:'sym-men'},
+  {eye:'phase symptoms',title:'Your rising energy',sub:'What do you notice after your period ends?',type:'sym-fol-ov'},
+  {eye:'phase symptoms',title:'The wind-down',sub:'What shows up in the weeks before your period?',type:'sym-lut'},
+  {eye:'your health',title:'Tell bloom about your body',sub:'Optional and private. Helps bloom give you more meaningful insights.',type:'conditions'},
+  {eye:'your baseline',title:'A little more about your flow',sub:'Helps bloom track changes over time.',type:'baseline'}
+];
+
+function renderObStep(){
+  const step=OB_STEPS[obStep-1];
+  document.querySelectorAll('.step-dot').forEach((d,i)=>d.classList.toggle('active',i===obStep-1));
+  const card=document.getElementById('ob-card');
+  card.innerHTML=`<p class="ob-eye">${step.eye}</p><p class="ob-title">${step.title}</p><p class="ob-sub">${step.sub}</p><div id="ob-content"></div>`;
+  const ct=document.getElementById('ob-content');
+  if(step.type==='name')ct.innerHTML=`<div class="fw"><p class="fl">Your name</p><input class="ti" type="text" id="ob-name" placeholder="e.g. Sophia" value="${obData.name}"/></div>`;
+  else if(step.type==='cycle')ct.innerHTML=`<div class="fw"><p class="fl">Average cycle length</p><div class="num-row"><button class="num-btn" onclick="obAdj('cl',-1)">−</button><span class="nv" id="ob-clv">${obClN}</span><span class="nu">days</span><button class="num-btn" onclick="obAdj('cl',1)">+</button></div></div><div class="fw"><p class="fl">Period length</p><div class="num-row"><button class="num-btn" onclick="obAdj('pl',-1)">−</button><span class="nv" id="ob-plv">${obPlN}</span><span class="nu">days</span><button class="num-btn" onclick="obAdj('pl',1)">+</button></div></div><div class="fw"><p class="fl">First day of last period</p><input class="ti" type="date" id="ob-lp" value="${obData.lastPeriod}"/></div>`;
+  else if(step.type==='sym-men')ct.innerHTML=`<div class="ph-block" style="border-color:rgba(232,120,160,.3);background:rgba(232,120,160,.04)"><div class="ph-block-hd"><div class="ph-dot" style="background:#E878A0"></div><span class="ph-name" style="color:#E878A0">Menstrual</span></div><div class="pchip-row">${['Cramping','Heavy flow','Clotting','Back pain','Fatigue','Nausea','Headaches','Bloating','Low mood','Cravings'].map(s=>`<button class="pchip" onclick="obTogSym(this,'menstrual','${s}')">${s}</button>`).join('')}</div></div>`;
+  else if(step.type==='sym-fol-ov')ct.innerHTML=`<div class="ph-block" style="border-color:rgba(196,126,212,.3);background:rgba(196,126,212,.04)"><div class="ph-block-hd"><div class="ph-dot" style="background:#C47ED4"></div><span class="ph-name" style="color:#C47ED4">Follicular</span></div><div class="pchip-row">${['Higher energy','Better mood','Clear skin','Increased focus','Social energy'].map(s=>`<button class="pchip" onclick="obTogSym(this,'follicular','${s}')">${s}</button>`).join('')}</div></div><div class="ph-block" style="border-color:rgba(155,111,208,.3);background:rgba(155,111,208,.04);margin-bottom:0"><div class="ph-block-hd"><div class="ph-dot" style="background:#9B6FD0"></div><span class="ph-name" style="color:#9B6FD0">Ovulation</span></div><div class="pchip-row">${['Ovulation pain','Breast tenderness','Peak confidence','Bloating','Spotting'].map(s=>`<button class="pchip" onclick="obTogSym(this,'ovulation','${s}')">${s}</button>`).join('')}</div></div>`;
+  else if(step.type==='sym-lut')ct.innerHTML=`<div class="ph-block" style="border-color:rgba(107,68,184,.3);background:rgba(107,68,184,.04);margin-bottom:0"><div class="ph-block-hd"><div class="ph-dot" style="background:#6B44B8"></div><span class="ph-name" style="color:#9B6FD0">Luteal</span></div><div class="pchip-row">${['Mood swings','Irritability','Anxiety','Depression','Bloating','Breast tenderness','Fatigue','Insomnia','Food cravings','Acne','Brain fog','Cramps'].map(s=>`<button class="pchip" onclick="obTogSym(this,'luteal','${s}')">${s}</button>`).join('')}</div></div>`;
+  else if(step.type==='conditions'){
+    const conds=[{v:'Endometriosis',s:'Tissue outside uterus'},{v:'PCOS',s:'Polycystic ovary syndrome'},{v:'PMDD',s:'Severe premenstrual disorder'},{v:'Fibroids',s:'Uterine growths'},{v:'Adenomyosis',s:'Tissue in uterine wall'},{v:'Thyroid disorder',s:'Affects cycle regularity'},{v:'Perimenopause',s:'Transition phase'},{v:'Infertility',s:'Difficulty conceiving'}];
+    ct.innerHTML=`<div class="priv-note">🔒 This is stored only on your account and never shared without your permission.</div><div class="cond-grid">${conds.map(c=>`<button class="cond-btn${obData.conditions.includes(c.v)?' sel':''}" onclick="obTogCond(this,'${c.v}')"><span class="cn">${c.v}</span><span class="cs">${c.s}</span></button>`).join('')}</div><div id="ob-custom-tags" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;">${obCustomConds.map((c,i)=>`<div style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;background:#3D1535;border:1.5px solid var(--accent);font-size:11px;color:#F8C8DF;">${c}<span style="cursor:pointer;opacity:.65;font-size:13px;" onclick="obRemCond(${i})">×</span></div>`).join('')}</div><button onclick="obShowCI()" style="width:100%;padding:9px;border-radius:10px;border:1.5px dashed rgba(194,168,232,.18);background:none;font-size:12px;color:var(--text-mut);cursor:pointer;font-family:'DM Sans',sans-serif;">+ Add a condition not listed</button><div id="ob-ci-wrap" style="display:none;display:flex;gap:6px;margin-top:6px;"><input class="ti" type="text" id="ob-ci" placeholder="Add a condition..." style="flex:1;padding:8px 12px;font-size:13px;"/><button onclick="obAddCI()" style="padding:8px 14px;border-radius:10px;background:var(--plum-mid);border:none;color:var(--text-pri);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;">Add</button></div>`;
+  }
+  else if(step.type==='baseline')ct.innerHTML=`<div class="fw"><p class="fl">Typical pain level during your period</p><div class="pain-row" id="ob-pain">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="pain-btn${obData.painLevel==n?' sel':''}" onclick="obSelPain(this,${n})">${n}</button>`).join('')}</div><div class="pain-labels"><span>No pain</span><span>Severe</span></div></div><div class="fw"><p class="fl">Do you typically experience clotting?</p><div class="yn-row">${['Yes','Sometimes','Rarely','No'].map(v=>`<button class="yn-btn${obData.clotting===v?' sel':''}" onclick="obSelYN(this,'${v}')">${v}</button>`).join('')}</div></div><div class="fw" style="margin-bottom:0"><p class="fl">How regular is your cycle?</p><div class="reg-col">${[{v:'Very regular',s:'Within 1–2 days'},{v:'Mostly regular',s:'Varies a few days'},{v:'Irregular',s:'Varies significantly'},{v:'Very irregular',s:'Unpredictable'}].map(r=>`<button class="reg-btn${obData.regularity===r.v?' sel':''}" onclick="obSelReg(this,'${r.v}')">${r.v}<span class="rs">${r.s}</span></button>`).join('')}</div></div>`;
+  const btnWrap=document.createElement('div');
+  if(obStep<OB_STEPS.length)btnWrap.innerHTML=`<button class="btn-primary" onclick="obNext()" style="margin-top:1rem;">Continue</button>${step.type!=='name'&&step.type!=='cycle'?'<button class="btn-ghost" onclick="obNext()">Skip</button>':''}`;
+  else btnWrap.innerHTML=`<button class="btn-primary" onclick="obFinish()" style="margin-top:1rem;">Finish setup</button><button class="btn-ghost" onclick="obFinish()">Skip for now</button>`;
+  card.appendChild(btnWrap);
+}
+function obAdj(f,d){if(f==='cl'){obClN=Math.min(45,Math.max(20,obClN+d));document.getElementById('ob-clv').textContent=obClN;}else{obPlN=Math.min(10,Math.max(1,obPlN+d));document.getElementById('ob-plv').textContent=obPlN;}}
+function obTogSym(btn,phase,sym){
+  const arr=obData.symptoms[phase];const idx=arr.indexOf(sym);
+  if(idx>-1)arr.splice(idx,1);else arr.push(sym);
+  const cols={menstrual:'#E878A0',follicular:'#C47ED4',ovulation:'#9B6FD0',luteal:'#6B44B8'};const col=cols[phase];
+  if(arr.includes(sym)){btn.style.borderColor=col;btn.style.background=`rgba(${parseInt(col.slice(1,3),16)},${parseInt(col.slice(3,5),16)},${parseInt(col.slice(5,7),16)},0.12)`;btn.style.color=col;btn.style.fontWeight='500';}
+  else{btn.style.borderColor='rgba(194,168,232,.12)';btn.style.background='rgba(42,26,62,.5)';btn.style.color='var(--text-mut)';btn.style.fontWeight='400';}
+}
+function obTogCond(btn,val){const arr=obData.conditions;const idx=arr.indexOf(val);if(idx>-1)arr.splice(idx,1);else arr.push(val);btn.classList.toggle('sel');}
+function obShowCI(){document.getElementById('ob-ci-wrap').style.display='flex';}
+function obAddCI(){const v=document.getElementById('ob-ci')?.value.trim();if(!v)return;obCustomConds.push(v);renderObStep();}
+function obRemCond(i){obCustomConds.splice(i,1);renderObStep();}
+function obSelPain(btn,n){obData.painLevel=n;document.querySelectorAll('#ob-pain .pain-btn').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');}
+function obSelYN(btn,val){obData.clotting=val;document.querySelectorAll('.yn-btn').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');}
+function obSelReg(btn,val){obData.regularity=val;document.querySelectorAll('.reg-btn').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');}
+function obNext(){
+  const step=OB_STEPS[obStep-1];
+  if(step.type==='name'){const nm=document.getElementById('ob-name')?.value.trim();if(!nm){document.getElementById('ob-name')?.focus();return;}obData.name=nm;}
+  if(step.type==='cycle'){const lp=document.getElementById('ob-lp')?.value;if(!lp){document.getElementById('ob-lp')?.focus();return;}obData.cycleLen=obClN;obData.periodLen=obPlN;obData.lastPeriod=lp;}
+  obStep++;renderObStep();
+}
+async function obFinish(){
+  obData.cycleLen=obClN;obData.periodLen=obPlN;obData.customConditions=obCustomConds;
+  await saveProfile({name:obData.name,cycle_len:obData.cycleLen,period_len:obData.periodLen,last_period:obData.lastPeriod||null,conditions:obData.conditions,custom_conditions:obData.customConditions,symptoms_menstrual:obData.symptoms.menstrual,symptoms_follicular:obData.symptoms.follicular,symptoms_ovulation:obData.symptoms.ovulation,symptoms_luteal:obData.symptoms.luteal,pain_level:obData.painLevel?.toString()||null,clotting:obData.clotting,regularity:obData.regularity});
+  await loadLogs();await loadCycleHistory();showWelcome(obData.name,'main');
+}
+
+init();
+</script>
+</body>
+</html>
